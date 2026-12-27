@@ -1,0 +1,26 @@
+key|English|Deutsch|Italiano|简体中文|日本語|Türkçe
+title|V1 Desktop Setup|V1 Desktop – Installation|Installazione di V1 Desktop|V1 Desktop 安装程序|V1 Desktop セットアップ|V1 Desktop Kurulumu
+language|Language|Sprache|Lingua|语言|言語|Dil
+version|Version|Version|Versione|版本|バージョン|Sürüm
+intro|V1 walks across your desktop, sits on window edges and hides while you play games.|V1 läuft über deinen Desktop, sitzt auf Fensterrändern und blendet sich beim Spielen aus.|V1 passeggia sul desktop, si siede sui bordi delle finestre e si nasconde quando giochi.|V1 会在桌面上走动，坐在窗口边缘，并在你玩游戏时自动隐藏。|V1 がデスクトップを歩き回り、ウィンドウの縁に座ります。ゲーム中は自動的に姿を隠します。|V1 masaüstünde dolaşır, pencerelerin kenarına oturur ve oyun oynarken gizlenir.
+hint|Choose Next to review installation options.|Klicke auf „Weiter“, um die Optionen anzupassen.|Seleziona Avanti per vedere le opzioni.|单击“下一步”查看安装选项。|「次へ」を押してインストール設定を確認してください。|Kurulum seçenekleri için İleri’ye tıkla.
+author|Created by 2sixmcht|Entwickelt von 2sixmcht|Sviluppato da 2sixmcht|开发者  2sixmcht|開発者  2sixmcht|Geliştiren  2sixmcht
+credit|An independent fan project inspired by Hakita’s ULTRAKILL.|Ein unabhängiges Fanprojekt, inspiriert von Hakitas ULTRAKILL.|Un progetto indipendente dei fan ispirato a ULTRAKILL di Hakita.|本项目是受 Hakita 的《ULTRAKILL》启发而独立制作的粉丝作品。|Hakita の『ULTRAKILL』に着想を得た非公式のファン作品です。|Hakita’nın ULTRAKILL oyunundan esinlenerek yapılmış bağımsız bir hayran projesi.
+back|< Back|< Zurück|< Indietro|< 上一步|< 戻る|< Geri
+next|Next >|Weiter >|Avanti >|下一步 >|次へ >|İleri >
+cancel|Cancel|Abbrechen|Annulla|取消|キャンセル|İptal
+settings|Installation options|Installationsoptionen|Opzioni di installazione|安装选项|インストール設定|Kurulum seçenekleri
+folder|Installation folder|Zielordner|Cartella di installazione|安装文件夹|インストール先|Kurulum klasörü
+shortcut|Create a desktop shortcut|Desktopverknüpfung erstellen|Crea un collegamento sul desktop|创建桌面快捷方式|デスクトップにショートカットを作成する|Masaüstü kısayolu oluştur
+startup|Start with Windows|Mit Windows starten|Avvia con Windows|随 Windows 启动|Windows の起動時に実行する|Windows ile başlat
+holiday|Enable New Year mode|Neujahrsmodus aktivieren|Attiva la modalità Capodanno|启用新年模式|お正月モードを有効にする|Yılbaşı modunu aç
+install|Install|Installieren|Installa|安装|インストール|Kur
+progress|Installing V1 Desktop|V1 Desktop wird installiert|Installazione in corso|正在安装 V1 Desktop|V1 Desktop をインストール中|V1 Desktop kuruluyor
+copy|Copying files…|Dateien werden kopiert…|Copia dei file…|正在复制文件…|ファイルをコピーしています…|Dosyalar kopyalanıyor…
+done|V1 is ready.|V1 ist bereit.|V1 è pronto.|V1 已就绪。|V1 の準備ができました。|V1 göreve hazır.
+tip|Drag V1 onto a window. Right-click V1 to open the menu.|Ziehe V1 auf ein Fenster. Mit einem Rechtsklick auf V1 öffnest du das Menü.|Trascina V1 su una finestra. Fai clic destro su V1 per aprire il menu.|将 V1 拖到窗口上。右键单击 V1 即可打开菜单。|V1 をウィンドウの上にドラッグできます。V1 を右クリックするとメニューが開きます。|V1’i tutup bir pencerenin üzerine bırakabilirsin. Menüyü açmak için V1’e sağ tıkla.
+launch|Launch V1 Desktop|V1 Desktop starten|Avvia V1 Desktop|启动 V1 Desktop|V1 Desktop を起動する|V1 Desktop’ı başlat
+finish|Finish|Fertig|Fine|完成|完了|Bitir
+busy|Exit V1 Desktop from its tray menu, then try again.|Beende V1 Desktop über das Symbol im Infobereich und versuche es erneut.|Chiudi V1 Desktop dall’area di notifica e riprova.|请从系统托盘退出 V1 Desktop，然后重试。|通知領域から V1 Desktop を終了し、もう一度お試しください。|Bildirim alanındaki V1 simgesinden çıkış yapıp tekrar dene.
+error|Installation failed. Check disk space and folder permissions.|Installation fehlgeschlagen. Prüfe Speicherplatz und Zugriffsrechte.|Installazione non riuscita. Controlla lo spazio e i permessi.|安装失败。请检查磁盘空间和文件夹权限。|インストールできませんでした。空き容量とフォルダーの権限を確認してください。|Kurulum tamamlanamadı. Disk alanını ve klasör izinlerini kontrol et.
+duplicate|Setup is already running.|Die Installation läuft bereits.|Installazione già in corso.|安装程序已在运行。|セットアップは既に実行中です。|Kurulum zaten çalışıyor.

@@ -1,0 +1,38 @@
+diff --git a/modules/gdscript/SCsub b/modules/gdscript/SCsub
+index f39b1a0..49f37d7 100644
+--- a/modules/gdscript/SCsub
++++ b/modules/gdscript/SCsub
+@@ -6,7 +6,14 @@ Import("env_modules")
+ 
+ env_gdscript = env_modules.Clone()
+ 
+-env_gdscript.add_source_files(env.modules_sources, "*.cpp")
++# Keep MSVC's size optimizer away from the large opcode dispatch switch.
++vm = env_gdscript.Clone()
++vm["OPTIMIZELEVEL"] = "/O2"
++vm.Append(CCFLAGS=["/Ob1"])
++for source in env_gdscript.Glob("*.cpp"):
++    if source.name.endswith(".gen.cpp"):
++        continue
++    (vm if source.name == "gdscript_vm.cpp" else env_gdscript).add_source_files(env.modules_sources, [source])
+ 
+ if env.editor_build:
+     env_gdscript.add_source_files(env.modules_sources, "./editor/*.cpp")
+diff --git a/platform/windows/SCsub b/platform/windows/SCsub
+index 0339d14..483a102 100644
+--- a/platform/windows/SCsub
++++ b/platform/windows/SCsub
+@@ -30,7 +30,7 @@ common_win = [
+ ]
+ 
+ if env["angle"]:
+-    common_win += ["gl_manager_windows_angle.cpp"]
++    common_win += ["gl_manager_windows_angle.cpp","angle_compat.cpp"]
+ 
+ if env["library_type"] == "executable":
+     common_win += ["godot_windows.cpp"]
+@@ -170,3 +170,4 @@ if not env.msvc:
+             env.AddPostAction(prog_wrap, env.Run(platform_windows_builders.make_debug_mingw))
+ 
+ env.platform_sources += sources
++

@@ -1,0 +1,10 @@
+V1 Desktop by 2sixmcht is an unofficial fan project inspired by Hakita's ULTRAKILL.
+It is not affiliated with or endorsed by Hakita or New Blood Interactive.
+
+The MIT license in LICENSE applies to the original code and documentation only.
+It does not grant rights to artwork, characters, weapons, logos, trademarks or
+third-party assets. ULTRAKILL and Fortnite references belong to their respective
+owners. Obtain the appropriate permissions before reusing any such material.
+
+Godot Engine and its third-party components have separate terms. See
+Godot-LICENSE.txt and Godot-COPYRIGHT.txt in distribution or the installation folder.

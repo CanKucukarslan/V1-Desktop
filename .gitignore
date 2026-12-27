@@ -1,0 +1,6 @@
+.godot/
+templates/
+native/WindowEdges.bin
+distribution/out/
+*.log
+*.pdb

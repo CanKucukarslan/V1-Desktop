@@ -1,0 +1,373 @@
+using Windows.Media;
+using Windows.Media.Control;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+// Read only top-level geometry in Z order. Never collect window titles or content.
+class WindowEdges {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect { public int left,top,right,bottom; }
+    delegate bool Visit(IntPtr hwnd,IntPtr unused);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit,IntPtr unused);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h,int index);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect r);
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int attr,out int v,int size);
+    [DllImport("dwmapi.dll",EntryPoint="DwmGetWindowAttribute")] static extern int GetBounds(IntPtr h,int attr,out Rect r,int size);
+
+    // Reuse the buffers at each poll. Only serialize on a geometry change.
+    struct Span {
+        public int a,b;
+        public Span(int x,int y){a=x;b=y;}
+    }
+    static int self;
+    static volatile int peer;
+    // Only the verified main window of our own pet can be raised. Do not
+    // activate it, move it, change another window or compete with popups.
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,System.Text.StringBuilder s,int length);
+    [DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr h,int index,int value);
+    [ComImport, Guid("56FDF342-FD6D-11d0-958A-006097C9A090"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ITaskbarList {
+        void HrInit();
+        void AddTab(IntPtr h);
+        void DeleteTab(IntPtr h);
+    }
+    static ITaskbarList taskbar;
+    static IntPtr widget;
+    static void WidgetStyle() {
+        if (!Owned(widget)) return;
+        const int exStyle=-20, toolWindow=0x80, appWindow=0x40000;
+        int style=GetWindowLongW(widget,exStyle);
+        int desired=(style|toolWindow)&~appWindow;
+        if(style==0 || style==desired)return;
+        // Godot can rebuild the extended style when passthrough changes.
+        SetWindowLongW(widget,exStyle,desired);
+        // Remove the existing tab without hiding the transparent window.
+        try {
+            if(taskbar==null){
+                var type=Type.GetTypeFromCLSID(new Guid("56FDF344-FD6D-11d0-958A-006097C9A090"));
+                taskbar=(ITaskbarList)Activator.CreateInstance(type);
+                taskbar.HrInit();
+            }
+            taskbar.DeleteTab(widget);
+        } catch(COMException){taskbar=null;}
+    }
+    static long surface,support;
+    static IntPtr pet,platform;
+    static bool abovePet,covered;
+    static Rect petRect;
+    static readonly System.Text.StringBuilder cls=new System.Text.StringBuilder(96);
+    static readonly Stopwatch sinceRaise=Stopwatch.StartNew();
+    static bool Taskbar(IntPtr h) {
+        cls.Clear();
+        if(GetClassName(h,cls,96)==0)return false;
+        string name=cls.ToString();
+        return name=="Shell_TrayWnd" || name=="Shell_SecondaryTrayWnd";
+    }
+    static bool Owned(IntPtr h) {
+        int pid;
+        return h!=IntPtr.Zero && GetWindowThreadProcessId(h,out pid)!=0 && pid==self;
+    }
+    static void ReadPeer(){
+        try {
+            string line;
+            while((line=Console.ReadLine())!=null){
+                int value;
+                if(int.TryParse(line,out value)){peer=value;continue;}
+                if(line.StartsWith("surface ",StringComparison.Ordinal)){
+                    string[] fields=line.Split(' ');
+                    long hwnd,seat;
+                    if(fields.Length==3 && long.TryParse(fields[1],out hwnd) && long.TryParse(fields[2],out seat)){
+                        Interlocked.Exchange(ref support,seat);
+                        Interlocked.Exchange(ref surface,hwnd);
+                    }
+                }
+            }
+        } catch(System.IO.IOException){}
+    }
+    static readonly Visit visitor=Collect;
+    static readonly List<Rect> covers=new List<Rect>();
+    static readonly List<Span> spans=new List<Span>();
+    static List<long> current=new List<long>(), prior=new List<long>();
+    static string cached="[]";
+
+    static bool Collect(IntPtr h,IntPtr unused) {
+            if(h==pet)abovePet=false;
+            int pid,hidden;
+            GetWindowThreadProcessId(h,out pid);
+            if(pid==self || pid==peer || !IsWindowVisible(h) || IsIconic(h))return true;
+            if(DwmGetWindowAttribute(h,14,out hidden,4)==0 && hidden!=0)return true;
+            int style=GetWindowLongW(h,-20);
+            if((style & 0x20)!=0)return true;
+            Rect r;
+            if(GetBounds(h,9,out r,16)!=0 && !GetWindowRect(h,out r))return true;
+            if(r.right<=r.left || r.bottom<=r.top)return true;
+            if(abovePet && !covered && (style & 8)!=0 &&
+               r.left<petRect.right && r.right>petRect.left && r.top<petRect.bottom && r.bottom>petRect.top &&
+               (h==platform || Taskbar(h) ||
+                // A pinned, captioned application can cover the body even
+                // if the window lip stays exposed. Leave tooltips and menus alone.
+                ((style & 0x08000080)==0 && (GetWindowLongW(h,-16)&0x00C00000)==0x00C00000 &&
+                 r.left<petRect.left+240 && r.right>petRect.left+112 &&
+                 r.top<petRect.top+274 && r.bottom>petRect.top+92)))covered=true;
+            bool bar=r.right-r.left>=148 && r.bottom-r.top>=30 && Taskbar(h);
+            if(bar || (!IsZoomed(h) && (style & 0x08000080)==0 && r.right-r.left>=148 && r.bottom-r.top>=78)) {
+                spans.Clear(); spans.Add(new Span(r.left,r.right));
+                foreach(var above in covers) {
+                    if(above.bottom<=r.top || above.top>r.top+10)continue;
+                    for(int i=spans.Count-1;i>=0;i--) {
+                        int a=spans[i].a,b=spans[i].b;
+                        if(above.right<=a || above.left>=b)continue;
+                        spans.RemoveAt(i);
+                        if(above.left-a>=124)spans.Add(new Span(a,above.left));
+                        if(b-above.right>=124)spans.Add(new Span(above.right,b));
+                    }
+                }
+                foreach(var seg in spans) {
+                    // Reserved handle zero marks an exposed taskbar, never a jump target.
+                    current.Add(bar ? 0 : h.ToInt64());current.Add(r.left);current.Add(r.top);
+                    current.Add(r.right);current.Add(r.bottom);current.Add(seg.a);current.Add(seg.b);
+                }
+            }
+            covers.Add(r);
+            return true;
+    }
+    static string Sample(bool visible) {
+        current.Clear();covers.Clear();
+        pet=new IntPtr(Interlocked.Read(ref surface));
+        platform=new IntPtr(Interlocked.Read(ref support));
+        covered=false;
+        abovePet=visible && sinceRaise.ElapsedMilliseconds>=300 && Owned(pet) && IsWindowVisible(pet) &&
+            !IsIconic(pet) && GetWindowRect(pet,out petRect);
+        EnumWindows(visitor,IntPtr.Zero);
+        if(covered && !abovePet && Owned(pet) && pet.ToInt64()==Interlocked.Read(ref surface)){
+            SetWindowPos(pet,new IntPtr(-1),0,0,0,0,0x0001|0x0002|0x0010|0x0200|0x4000);
+            sinceRaise.Restart();
+        }
+        bool same=current.Count==prior.Count;
+        for(int i=0;same && i<current.Count;i++) same=current[i]==prior[i];
+        if(same)return cached;
+        var data=new System.Text.StringBuilder("[");
+        for(int i=0;i<current.Count;i++) {
+            if(i>0)data.Append(i%7==0?';':',');
+            data.Append(current[i]);
+        }
+        var temp=prior;prior=current;current=temp;
+        cached=data.Append(']').ToString();
+        return cached;
+    }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+    static IntPtr lastWindow;
+    static int lastPid;
+    static bool lastGame;
+    internal static bool GameWindow(string type,string path) {
+        bool engine=type=="UnityWndClass" || type=="UnrealWindow" || type=="Valve001" || type=="SDL_app";
+        if(String.IsNullOrEmpty(path))return engine;
+        string file=System.IO.Path.GetFileNameWithoutExtension(path);
+        if(file.Equals("steamwebhelper",StringComparison.OrdinalIgnoreCase) ||
+           file.Equals("steam",StringComparison.OrdinalIgnoreCase) ||
+           file.StartsWith("godot.",StringComparison.OrdinalIgnoreCase) ||
+           file.Equals("blender",StringComparison.OrdinalIgnoreCase) ||
+           file.Equals("aseprite",StringComparison.OrdinalIgnoreCase))return false;
+        if(engine)return true;
+        if(file.EndsWith("-Win64-Shipping",StringComparison.OrdinalIgnoreCase))return true;
+        if(path.IndexOf(@"\steamapps\common\",StringComparison.OrdinalIgnoreCase)>=0 ||
+           path.IndexOf(@"\XboxGames\",StringComparison.OrdinalIgnoreCase)>=0)return true;
+        switch(file.ToLowerInvariant()){
+            case "league of legends": case "valorant-win64-shipping": case "cs2":
+            case "fortniteclient-win64-shipping": case "minecraft.windows":
+            case "robloxplayerbeta": case "r5apex": case "gta5": case "gta5_enhanced":
+            case "overwatch": case "rocketleague": return true;
+            case "javaw": return type.StartsWith("GLFW",StringComparison.Ordinal);
+        }
+        return false;
+    }
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access,bool inherit,int pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr process,uint flags,System.Text.StringBuilder path,ref int length);
+    static bool GameInFocus(IntPtr h,int pid) {
+        if(h==lastWindow && pid==lastPid)return lastGame;
+        lastWindow=h;lastPid=pid;
+        cls.Clear();GetClassName(h,cls,96);
+        string type=cls.ToString();
+
+        // Request limited query access only on focus changes. No memory or title reads.
+        IntPtr process=OpenProcess(0x1000,false,pid);
+        if(process==IntPtr.Zero)return lastGame=GameWindow(type,"");
+        try {
+            int length=1024;
+            var path=new System.Text.StringBuilder(length);
+            bool found=QueryFullProcessImageNameW(process,0,path,ref length);
+            return lastGame=GameWindow(type,found?path.ToString():"");
+        } finally {CloseHandle(process);}
+    }
+    static string GameState() {
+        IntPtr h=GetForegroundWindow();
+        if(h==IntPtr.Zero || h==GetShellWindow() || !IsWindowVisible(h) || IsIconic(h) || Taskbar(h))return "";
+        int pid; GetWindowThreadProcessId(h,out pid);
+        if(pid==self || pid==peer || pid<=0 || cls.ToString()=="WorkerW")return "";
+        // Full-monitor coverage alone is common for editors and video.
+        return GameInFocus(h,pid) ? "game" : "";
+    }
+    // Read only scalar meters for active playback endpoints. No capture stream or audio buffers.
+    [ComImport,Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Devices {}
+    [ComImport,Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface Enumerator {
+        void EnumAudioEndpoints(int flow,uint state,out DeviceList list);
+        void GetDefaultAudioEndpoint(int flow,int role,out Device device);
+    }
+    [ComImport,Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface DeviceList {
+        void GetCount(out uint count);
+        void Item(uint index,out Device device);
+    }
+    [ComImport,Guid("D666063F-1587-4E43-81F1-B948E807363F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface Device {
+        void Activate(ref Guid iid,int context,IntPtr parameters,[MarshalAs(UnmanagedType.IUnknown)] out object instance);
+    }
+    [ComImport,Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface Meter {void GetPeakValue(out float value);}
+    static readonly List<Meter> meters=new List<Meter>();
+    static void Attach(Device d){
+        try {
+            object o;Guid id=typeof(Meter).GUID;
+            d.Activate(ref id,23,IntPtr.Zero,out o);
+            meters.Add((Meter)o);
+        }catch(COMException){}
+        finally{Marshal.ReleaseComObject(d);}
+    }
+    static void RefreshMeters(){
+        foreach(Meter m in meters)Marshal.ReleaseComObject(m);
+        meters.Clear();
+        Enumerator e=null;DeviceList list=null;
+        try {
+            e=(Enumerator)new Devices();
+            try {
+                e.EnumAudioEndpoints(0,1,out list);
+                uint count;list.GetCount(out count);
+                for(uint i=0;i<count;i++){
+                    try{Device d;list.Item(i,out d);Attach(d);}catch(COMException){}
+                }
+            }catch(COMException){}
+            if(meters.Count==0){Device d;e.GetDefaultAudioEndpoint(0,1,out d);Attach(d);}
+        }catch(COMException){}
+        finally{
+            if(list!=null)Marshal.ReleaseComObject(list);
+            if(e!=null)Marshal.ReleaseComObject(e);
+        }
+    }
+    static int Level(){
+        float peak=0;
+        for(int i=meters.Count-1;i>=0;i--){
+            try{float v;meters[i].GetPeakValue(out v);peak=Math.Max(peak,v);}
+            catch(COMException){Marshal.ReleaseComObject(meters[i]);meters.RemoveAt(i);}
+        }
+        return (int)Math.Round(peak*65535);
+    }
+
+    static int Startup(string op,string target){
+        try{
+            string link=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"V1 Desktop.lnk");
+            if(op=="check" && !System.IO.File.Exists(link))return 1;
+            dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            dynamic shortcut=shell.CreateShortcut(link);
+            if(op=="on"){
+                if(!System.IO.File.Exists(target))return 2;
+                shortcut.TargetPath=target;
+                shortcut.WorkingDirectory=System.IO.Path.GetDirectoryName(target);
+                shortcut.Description="V1 Desktop";
+                shortcut.Save();
+            }
+            if(!String.Equals((string)shortcut.TargetPath,target,StringComparison.OrdinalIgnoreCase))return 1;
+            if(op=="off")System.IO.File.Delete(link);
+            return 0;
+        }catch(Exception){return 2;}
+    }
+
+    // Browsers can label video as Music. Only accept dedicated players.
+    internal static bool IsMusic(string source, MediaPlaybackType? kind) {
+        if(kind!=MediaPlaybackType.Music || String.IsNullOrEmpty(source))return false;
+        string id=System.IO.Path.GetFileName(source).ToLowerInvariant();
+        return id=="spotify.exe" || id=="spotify" || id=="spotifyab.spotifymusic_zpdnekdrzrea0!spotify"
+            || id=="applemusic.exe" || id.StartsWith("appleinc.applemusic_nzyj5cx40ttqa!")
+            || id=="itunes.exe" || id=="musicbee.exe" || id=="foobar2000.exe"
+            || id=="tidal.exe" || id=="deezer.exe" || id=="aimp.exe";
+    }
+    static bool OnlyMusic(GlobalSystemMediaTransportControlsSessionManager manager) {
+        bool found=false;
+        foreach(var session in manager.GetSessions()){
+            var info=session.GetPlaybackInfo();
+            if(info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)continue;
+            if(!IsMusic(session.SourceAppUserModelId,info.PlaybackType))return false;
+            found=true;
+        }
+        return found;
+    }
+    // Never block window tracking on a media service call. Expire stale results.
+    static readonly Stopwatch clock=Stopwatch.StartNew();
+    static long musicDeadline;
+    static void WatchPlayback(){
+        while(true){
+            try {
+                var manager=GlobalSystemMediaTransportControlsSessionManager.RequestAsync().AsTask().Result;
+                while(true){
+                    bool playing=OnlyMusic(manager);
+                    Interlocked.Exchange(ref musicDeadline,playing ? clock.ElapsedMilliseconds+900 : 0);
+                    Thread.Sleep(300);
+                }
+            }catch(Exception){
+                Interlocked.Exchange(ref musicDeadline,0);
+                Thread.Sleep(5000);
+            }
+        }
+    }
+
+    static void Main(string[] args) {
+        if(args.Length==2){Environment.ExitCode=Startup(args[0],args[1]);return;}
+        if(args.Length!=1 && args.Length!=3)return;
+        try {
+            int pid=int.Parse(args[0]); self=pid;
+            if(args.Length==3 && args[1]=="widget"){
+                long handle;
+                if(long.TryParse(args[2],out handle))widget=new IntPtr(handle);
+            }
+            try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
+            new Thread(ReadPeer){IsBackground=true}.Start();
+            new Thread(WatchPlayback){IsBackground=true}.Start();
+            using(var p=Process.GetProcessById(pid)) {
+                string last=null,lastGameState=null,header="";
+                int quiet=0, ticks=0;
+                string gameState="";
+                int peak=-1;
+                while(!p.HasExited) {
+                    if(widget!=IntPtr.Zero)WidgetStyle();
+                    ticks++;
+                    gameState=GameState();
+                    bool music=Interlocked.Read(ref musicDeadline)>clock.ElapsedMilliseconds;
+                    if(music && (peak<0 || ticks%200==1))RefreshMeters();
+                    // -1 revokes the beat immediately on pause, video or unknown media.
+                    int level=music ? Level() : -1;
+                    string data=Sample(gameState.Length==0);
+                    if(last!=data || lastGameState!=gameState || ++quiet>=10 || level!=peak) {
+                        peak=level;
+                        if(last!=data || lastGameState!=gameState)header=data.Substring(0,data.Length-1)+"|"+gameState+"|";
+                        lastGameState=gameState;
+                        Console.WriteLine(header+level+"|65535]");
+                        Console.Out.Flush();
+                        last=data;quiet=0;
+                    }
+                    Thread.Sleep(gameState.Length==0?50:110);
+                }
+            }
+        }catch(System.IO.IOException){}catch(ArgumentException){}
+    }
+}
