@@ -4,7 +4,7 @@
 
 [**Download installer**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [**Download portable ZIP**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Scan results & checksums](docs/verification-1.2.1.md) · [Türkçe](#türkçe)
 
-![V1 reaching for the cursor, climbing a window edge and dancing](docs/media/desktop.gif)
+![V1 reaching for the cursor, climbing a window edge and nodding along to music](docs/media/desktop.gif)
 
 | Try this | What happens |
 | --- | --- |
@@ -16,8 +16,6 @@
 ## V1 vs V2
 
 **Launch the app twice.** Open V1 Desktop and wait for V1 to appear. Leave it running and open the same shortcut or `V1-Desktop.exe` again. The second launch brings in V2. One monitor is enough.
-
-![V1 parrying a sliding shotgun attack from V2 on two window ledges](docs/media/duel.gif)
 
 Leave a few windows at different heights to give them room to jump. Watch for coin ricochets, last-second parries and rocket surfing. The losing instance closes automatically and the winner stays on your desktop.
 
