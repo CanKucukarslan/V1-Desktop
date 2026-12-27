@@ -1,18 +1,53 @@
 # V1 Desktop
 
-A Windows x64 desktop companion by **2sixmcht**. An independent fan project inspired by **Hakita’s ULTRAKILL**.
+**A pixel-art companion for Windows x64.** V1 hops between your windows, reacts to music and occasionally stops to fish out of a bucket. Built in Godot by **2sixmcht**, inspired by **Hakita’s ULTRAKILL**.
 
-[Download the Windows installer](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [Portable ZIP](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Release notes](https://github.com/CanKucukarslan/V1-Desktop/releases)
+[**Download installer**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [**Download portable ZIP**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Scan results & checksums](docs/verification-1.2.0.md) · [Türkçe](#türkçe)
 
-![V1 Desktop setup](distribution/preview.png)
+![V1 following the cursor, hanging from a window and dancing](docs/media/desktop.gif)
 
-V1 walks across the desktop, jumps between exposed window edges and rests on the taskbar. Drag and throw the character, try petting it, or launch the app twice for a duel. Right-click V1 or the tray icon for controls. The companion can hide when a recognized game has focus.
+| Try this | What happens |
+| --- | --- |
+| Drag V1 onto the top edge of a window | V1 can walk along it or sit with its legs dangling. Move the window to drop V1. |
+| Flick V1 across the desktop | V1 tumbles, bounces off walls and lands dizzy. Try doing it a few times in a row. |
+| Play music | V1 can nod along or dance. |
+| Right-click V1 or the system tray icon | Pause, toggle game mode, switch on the New Year hat or quit. |
+
+## V1 vs V2
+
+**Launch the app twice.** Open V1 Desktop and wait for V1 to appear. Leave it running and open the same shortcut or `V1-Desktop.exe` again. The second launch brings in V2. One monitor is enough.
+
+![V1 and V2 using window edges as platforms during a duel](docs/media/duel.gif)
+
+Leave a few windows at different heights to give them room to jump. Watch for coin ricochets, last-second parries and rocket surfing. The losing instance closes automatically and the winner stays on your desktop.
+
+<details>
+<summary>Watch a rocket surf</summary>
+
+![V1 riding a rocket across the desktop](docs/media/rocket.gif)
+
+</details>
+
+*The animation previews use simple backgrounds to show how the sprites move. On your desktop, the space around them is transparent.*
+
+## Resource use
+
+Windows 11 Pro · Ryzen 7 8845HS · 16 logical processors · v1.2.0
+
+| Sample | Average CPU | Peak CPU | Average RAM | Peak RAM |
+| --- | ---: | ---: | ---: | ---: |
+| [One companion](docs/normal.csv), 30 samples | 0.25% | 0.68% | 187 MiB | 188 MiB |
+| [V1 vs V2](docs/duel.csv), 10 samples | 2.49% | 3.98% | 415 MiB | 417 MiB |
+
+Measured about once a second after startup with the portable release. CPU is a percentage of total logical processor capacity. RAM sums the working sets of the app and its Windows helper, including both pairs during a duel. Shared pages can count twice. These short samples show one machine’s performance. Your results will vary.
 
 ## Install and update
 
+![V1 Desktop installer with language selection](distribution/preview.png)
+
 Close any running copies of V1 Desktop before installing. Run the installer as your normal Windows user. It selects the Windows display language and offers English, German, Italian, Simplified Chinese, Japanese and Turkish on the first page. Unsupported languages fall back to English. The companion menu is in Turkish.
 
-Choose whether to create a desktop shortcut, start with Windows, or use New Year mode. The installer writes to the current user’s local Programs folder. To update, run a newer installer over the existing installation. Uninstalling first removes preferences. To remove V1 and its settings, use Windows Settings → Apps → Installed apps.
+Choose whether to create a desktop shortcut, start with Windows, or use New Year mode. The installer writes to the current user’s local Programs folder. To remove V1 and its settings, use Windows Settings → Apps → Installed apps.
 
 **Portable option.** Extract the entire ZIP to a writable folder and run `V1-Desktop.exe`. Keep that filename for automatic updates. Both editions share settings and helper files under `%APPDATA%/Godot/app_userdata/V1 Desktop`.
 
@@ -56,6 +91,10 @@ Use Godot 4.8 stable, the Windows SDK with Windows.winmd, .NET Framework 4.8, Po
 - Run the installer with `--preview <absolute-output-directory>` to render four pages in each language without installing.
 
 ## Türkçe
+
+**V1 ile V2’yi dövüştürmek için uygulamayı iki kez aç.** V1 masaüstünde göründüğünde onu kapatmadan aynı kısayola veya EXE’ye tekrar çift tıkla. V2 gelir ve açık pencerelerin üzerinde savaş başlar. Kaybeden kapanır, kazanan masaüstünde kalır.
+
+Test bilgisayarında normal kullanımda ortalama %0,25 CPU ve 187 MiB RAM, düelloda %2,49 CPU ve 415 MiB RAM ölçtük. [Defender taraması ve dosya doğrulama](docs/verification-1.2.0.md)
 
 V1 Desktop, 2sixmcht tarafından Hakita’nın ULTRAKILL oyunundan esinlenerek geliştirilen bağımsız bir hayran projesidir. İlk ekranda kurulum dilini değiştirebilirsin. Kurulumsuz kullanım için ZIP’i yazılabilir bir klasöre çıkarıp `V1-Desktop.exe` dosyasını aç. 1.2.0 ve sonrasında V1 her açılışta güncellemeleri denetler, yeni sürümü doğrulayıp otomatik yükler ve yeniden başlar. Eski sürüm kullanıyorsan V1’i kapatıp yeni kurulum dosyasını bir kez çalıştır. Ayarlarını korumak için önceki sürümü kaldırmana gerek yok.
 
