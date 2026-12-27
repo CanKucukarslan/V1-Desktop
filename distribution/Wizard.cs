@@ -13,7 +13,7 @@ using System.Runtime.InteropServices;
 [assembly:AssemblyDescription("An independent fan project inspired by Hakita's ULTRAKILL")]
 [assembly:AssemblyCompany("2sixmcht")]
 [assembly:AssemblyProduct("V1 Desktop")]
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.2.1.0")]
 
 class Wizard : Form {
     static readonly int[] languages={1033,1031,1040,2052,1041,1055};
@@ -147,7 +147,7 @@ class Wizard : Form {
         if(page==0){
             LabelAt(g,T("language"),298,56,86,25,14,ink,true);
             LabelAt(g,"V1 Desktop",292,87,430,65,51,ink,true,true);
-            LabelAt(g,T("version")+" 1.2.0   ·   Windows x64",299,149,420,24,13,Color.DimGray);
+            LabelAt(g,T("version")+" 1.2.1   ·   Windows x64",299,149,420,24,13,Color.DimGray);
             LabelAt(g,T("intro"),298,182,419,70,15,Color.Black);
             LabelAt(g,T("hint"),298,256,418,49,15,Color.Black);
         }else{
@@ -161,7 +161,7 @@ class Wizard : Form {
         LabelAt(g,T("author"),298,326,418,24,14,ink,true);
         LabelAt(g,T("credit"),298,350,418,54,13,Color.FromArgb(49,49,65));
         g.DrawImage(Pic("v1"),18,428,25,25);
-        LabelAt(g,"V1 Desktop  1.2.0",50,432,280,25,13,Color.FromArgb(52,52,62));
+        LabelAt(g,"V1 Desktop  1.2.1",50,432,280,25,13,Color.FromArgb(52,52,62));
     }
     static bool Running(){
         foreach(var proc in Process.GetProcessesByName("V1-Desktop"))

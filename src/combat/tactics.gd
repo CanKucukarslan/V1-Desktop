@@ -2,7 +2,8 @@ extends RefCounted
 
 # One authority observes both pets. Peers share decisions, never random rolls.
 const FLIGHT=0.66
-const RETURN_TIME=0.40
+const RETURN_TIME=0.26
+const PELLET_RETURN=0.14
 
 static func travel(reply:String) -> float:
 	return FLIGHT+(RETURN_TIME if reply=="parry" else 0.0)

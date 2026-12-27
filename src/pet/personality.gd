@@ -60,7 +60,10 @@ func hear(level:float,now:float) -> void:
 
 func tick(p,dt:float) -> void:
 	if p.mode=="dance" and music_until<=p.active_time:
-		p.change("idle")
+		if p.frame==0:
+			p.change("idle")
+		else:
+			p.limit=mini(p.limit,p.frame+5)
 	if not listening and p.mode in ["idle","sit"] and music_until>p.active_time:
 		listening=true
 		p.limit=maxi(p.limit,p.frame+18)

@@ -49,10 +49,13 @@ func run():
 			a.fist=a.current_muzzle
 			a.trigger=0.0
 			if gun=="coin": a.spawn_chain(p)
+			elif gun=="counter":
+				a.attack="shotgun"
+				a.fire(p,gun,a.Brain.PELLET_RETURN,true)
 			else: a.fire(p,gun,0.68 if a.time>0 else 0.25)
 			var shot=w.get_child(0)
 			for j in 12:
-				d.elapsed=shot.born+j*0.02
+				d.elapsed=shot.born+j*(0.011 if gun=="counter" else 0.02)
 				a.time=d.elapsed
 				await RenderingServer.frame_post_draw
 				var img=w.get_texture().get_image()

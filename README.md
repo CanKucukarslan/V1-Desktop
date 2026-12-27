@@ -2,9 +2,9 @@
 
 **A pixel-art companion for Windows x64.** V1 hops between your windows, reacts to music and occasionally stops to fish out of a bucket. Built in Godot by **2sixmcht**, inspired by **Hakita’s ULTRAKILL**.
 
-[**Download installer**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [**Download portable ZIP**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Scan results & checksums](docs/verification-1.2.0.md) · [Türkçe](#türkçe)
+[**Download installer**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [**Download portable ZIP**](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Scan results & checksums](docs/verification-1.2.1.md) · [Türkçe](#türkçe)
 
-![V1 following the cursor, hanging from a window and dancing](docs/media/desktop.gif)
+![V1 reaching for the cursor, climbing a window edge and dancing](docs/media/desktop.gif)
 
 | Try this | What happens |
 | --- | --- |
@@ -17,7 +17,7 @@
 
 **Launch the app twice.** Open V1 Desktop and wait for V1 to appear. Leave it running and open the same shortcut or `V1-Desktop.exe` again. The second launch brings in V2. One monitor is enough.
 
-![V1 and V2 using window edges as platforms during a duel](docs/media/duel.gif)
+![V1 parrying a sliding shotgun attack from V2 on two window ledges](docs/media/duel.gif)
 
 Leave a few windows at different heights to give them room to jump. Watch for coin ricochets, last-second parries and rocket surfing. The losing instance closes automatically and the winner stays on your desktop.
 
@@ -28,7 +28,7 @@ Leave a few windows at different heights to give them room to jump. Watch for co
 
 </details>
 
-*The animation previews use simple backgrounds to show how the sprites move. On your desktop, the space around them is transparent.*
+*The previews replay the app’s animations on simple backgrounds. On your desktop, the space around them is transparent.*
 
 ## Resource use
 
@@ -94,7 +94,7 @@ Use Godot 4.8 stable, the Windows SDK with Windows.winmd, .NET Framework 4.8, Po
 
 **V1 ile V2’yi dövüştürmek için uygulamayı iki kez aç.** V1 masaüstünde göründüğünde onu kapatmadan aynı kısayola veya EXE’ye tekrar çift tıkla. V2 gelir ve açık pencerelerin üzerinde savaş başlar. Kaybeden kapanır, kazanan masaüstünde kalır.
 
-Test bilgisayarında normal kullanımda ortalama %0,25 CPU ve 187 MiB RAM, düelloda %2,49 CPU ve 415 MiB RAM ölçtük. [Defender taraması ve dosya doğrulama](docs/verification-1.2.0.md)
+1.2.0 sürümünde test bilgisayarında normal kullanımda ortalama %0,25 CPU ve 187 MiB RAM, düelloda %2,49 CPU ve 415 MiB RAM ölçtük. [Defender taraması ve dosya doğrulama](docs/verification-1.2.1.md)
 
 V1 Desktop, 2sixmcht tarafından Hakita’nın ULTRAKILL oyunundan esinlenerek geliştirilen bağımsız bir hayran projesidir. İlk ekranda kurulum dilini değiştirebilirsin. Kurulumsuz kullanım için ZIP’i yazılabilir bir klasöre çıkarıp `V1-Desktop.exe` dosyasını aç. 1.2.0 ve sonrasında V1 her açılışta güncellemeleri denetler, yeni sürümü doğrulayıp otomatik yükler ve yeniden başlar. Eski sürüm kullanıyorsan V1’i kapatıp yeni kurulum dosyasını bir kez çalıştır. Ayarlarını korumak için önceki sürümü kaldırmana gerek yok.
 

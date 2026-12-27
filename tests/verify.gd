@@ -18,6 +18,14 @@ func test_trails(pet) -> void:
 	var a:=Vector2(-1100,440)
 	var b:=Vector2(-304,540)
 	var shot=preload("res://src/combat/projectile.gd").new()
+	shot.duration=0.26
+	shot.age=shot.duration*0.5
+	check(shot.flight_fraction()==0.5,"ordinary rocket stays linear")
+	shot.returned=true
+	check(shot.flight_fraction()<0.5,"reflection accelerates")
+	shot.age=shot.duration
+	check(shot.flight_fraction()==1.0,"reflection arrives on time")
+	shot.returned=false
 	shot.blocked_shot=true
 	shot.plan_nails(a,b,field,[edge])
 	check(shot.pins.size()==3 and shot.pins[1].point==b,"cover catches three nails")
@@ -828,6 +836,13 @@ func run() -> void:
 			check(defense.parried==defense.time and defense.guard>0.99 and defense.impacts.is_empty(),"guard "+kind)
 			defense.role=1-victor
 			defense.exchange(pet,defense.time-0.02)
+			check(defense.freeze==defense.PARRY_STOP,"shared hitstop "+kind)
+			if kind in ["shotgun","wallshot"]:
+				check(defense.impacts.is_empty(),"no early reflected hit "+kind)
+				var contact_time:float=defense.time
+				defense.time+=defense.Brain.PELLET_RETURN
+				defense.exchange(pet,contact_time)
+				defense.exchange(pet,defense.time)
 			check(defense.impacts.size()==1,"counter lands "+kind)
 			defense.impacts.clear()
 			defense.role=victor
@@ -882,7 +897,7 @@ func run() -> void:
 		shield.role=victor
 		shield.time=2.0
 		shield.deflect(pet,"shotgun")
-		check(shield.parried==1.5 and shield.explosion==2.0,"only defender flashes")
+		check(shield.parried==1.5 and shield.impacts.is_empty(),"only defender flashes")
 		for k in 3:
 			var coin_pt:=bank_points[k]
 			check(Rect2(-1256,-57,1232,750).has_point(coin_pt) and (coin_pt.x-hand.x)*axis>0,"safe toss on offset monitor")
@@ -1004,6 +1019,31 @@ func run() -> void:
 	pet.personality.hear(-1,30)
 	pet.personality.tick(pet,0.05)
 	check(pet.mode=="idle","pause cancels dance")
+	pet.change("dance")
+	pet.frame=24
+	pet.personality.tick(pet,0.05)
+	check(pet.mode=="dance" and pet.limit==29,"ease out interrupted dance")
+	pet.frame=25
+	pet.personality.tick(pet,0.05)
+	check(pet.limit==29,"dance release deadline stays fixed")
+	for j in 12:
+		pet.change("doze")
+		pet.frame=j
+		pet.request("idle")
+		check(pet.mode=="wake" and pet.frame==pet.WAKE_FROM_DOZE[j],"wake from partial doze")
+	pet.change("idle")
+	pet.change("run")
+	check(pet.turn_clip()=="sit_down","fold wings before running")
+	pet.frame=1
+	check(pet.turn_clip()=="jump","turn to profile")
+	pet.frame=3
+	check(pet.turn_clip()=="","run unobstructed after turn")
+	pet.change("idle")
+	check(pet.turn_clip()=="slide","braking from run")
+	pet.change("land")
+	pet.advance()
+	check(pet.turn_clip()=="sit_down","open wings after landing")
+	pet.change("idle")
 	pet.catch_edge(PackedInt64Array([99,140,260,780,550,500]))
 	pet.tricks.slip=true
 	pet.frame=12

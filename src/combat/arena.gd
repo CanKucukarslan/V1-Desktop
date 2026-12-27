@@ -135,6 +135,7 @@ var attack:=""
 var response:=""
 var interval:=1.0
 var count:=0
+const PARRY_STOP=0.15
 var freeze:=0.0
 var explosion:=-10.0
 var parried:=-10.0
@@ -439,9 +440,9 @@ func evade_time() -> float:
 	return trigger+(Brain.FLIGHT if attack in ["rocket","surf"] else 0.0)
 
 func deflect(p,kind:String) -> void:
-	freeze=0.125
+	freeze=PARRY_STOP
 	if role==shooter:
-		if kind!="rocket":
+		if kind in Brain.MELEE:
 			react(1.18,true)
 		return
 	parried=time
@@ -449,7 +450,7 @@ func deflect(p,kind:String) -> void:
 	if kind=="rocket":
 		fire(p,"rocket",Brain.RETURN_TIME,true)
 	elif kind=="shotgun":
-		fire(p,"counter",0.21,true)
+		fire(p,"counter",Brain.PELLET_RETURN,true)
 
 func boost_step(p) -> void:
 	if p.flying or p.mode not in ["idle","run","slide","walk","land"]:
@@ -530,6 +531,11 @@ func exchange(p,previous:float) -> void:
 			react(0.24 if kind=="minigun" else (1.0 if kind=="shotgun" else 0.56))
 		if kind=="shotgun" and response!="cover":
 			freeze=0.063 if attack=="wallshot" else 0.048
+	# The shooter takes the hit when the reflected pellets arrive, including wall ripostes.
+	if attack in ["shotgun","wallshot"] and response in ["parry","riposte"]:
+		var returned_at:=defense_time()+Brain.PELLET_RETURN
+		if role==shooter and previous<returned_at and time>=returned_at:
+			react(1.18,true)
 	if attack=="launch" and connected and (time<stop or airborne_combo):
 		air_combo(p,previous)
 	if attack in ["rocket","surf"]:
@@ -606,6 +612,11 @@ func holster(t:float) -> float:
 		finish=trigger+0.86
 		recovery=0.13
 	return maxf(1-smoothstep(begin,ready,t),smoothstep(finish-recovery,finish,t))
+
+func draw_held_weapon(p,c:Node2D) -> void:
+	var center:=Vector2(p.sprite_pivot(p.mode),118)
+	gun(c,weapon(role,time),role,center,turn*int(signf(c.scale.x)))
+	c.draw_set_transform(Vector2.ZERO)
 
 func gun(c:Node2D,kind:String,i:int,center:Vector2,flip:int) -> void:
 	var age:=last_shot(i,time)
@@ -964,6 +975,9 @@ func move(p) -> void:
 func sign_for(p) -> int:
 	return 1 if target.x>=p.foot.x else -1
 
+func fist_row() -> int:
+	return 2 if maxf(guard,strike)<0.32 else 1
+
 func update_aim(p) -> void:
 	turn=sign_for(p)
 	var mark:=target_core() if time>=combat_end else target-Vector2(0,72)
@@ -1013,6 +1027,8 @@ func update_aim(p) -> void:
 			pitch=1
 	if role==winner and time>=salute_at:
 		pitch=2 if time<salute_at+0.1 or time>holster_at-0.1 else 1
+	if clip!="idle" and (guard>0 or (strike>0 and attack in ["punch","launch","boost"])):
+		pitch=fist_row()
 	var socket:Array=GRIPS[clip][pitch*n+j]
 	grip=Vector2(pivot-socket[0],socket[1]-61)
 	if ending==0 and role==winner and time>=draw_at and time<recover_at and p.mode=="idle":
@@ -1076,8 +1092,10 @@ func fire(p,kind:String,duration:float,reflect:bool=false) -> void:
 	shot.returned=reflect
 	shot.ridden=ridden
 	shot.born=trigger+Brain.PUNCH_DELAY if kind=="boost" else time
-	if kind=="rocket":
-		shot.born=fire_at if time>=fire_at else trigger+(Brain.FLIGHT if reflect else 0.0)
+	if reflect:
+		shot.born=defense_time()
+	elif kind=="rocket":
+		shot.born=fire_at if time>=fire_at else trigger
 	elif kind in ["rail","salvo","prism"]:
 		shot.born=fire_at
 	if kind=="minigun":
@@ -1187,16 +1205,23 @@ func parry_flash(c:Node2D,age:float) -> void:
 		var axis:=Vector2.RIGHT.rotated(k*TAU/12+0.37*u)
 		var tip:=palm+axis*(12+travel*(27+6*(k%3)))
 		c.draw_line(tip-axis*fade*9,tip,Color(GOLD if k%2 else WHITE,fade),2)
-	var flash:=1-smoothstep(0.015,0.21,age)
-	if flash>0.02:
-		for k in 4:
-			var axis:=Vector2.RIGHT.rotated(k*PI/2-0.32)
-			var size:=(51 if k==0 else (22 if k==2 else 34))*flash
-			var wing:=axis.orthogonal()*6*flash
-			c.draw_primitive(PackedVector2Array([palm-wing,palm+axis*size,palm+wing]),PackedColorArray([GOLD]),PackedVector2Array())
-			c.draw_line(palm,palm+axis*size*0.86,WHITE,2)
-		c.draw_circle(palm,13*flash,GOLD)
-		c.draw_circle(palm,9*flash,WHITE)
+	# Expand on the real-time hold, then collapse on the shared combat clock.
+	var pop:=1.0-smoothstep(0.0,0.17,age)
+	if pop>0.22:
+		var hold:=1.0-freeze/PARRY_STOP if age==0 else 1.0
+		var size:=pop*(0.65+0.35*smoothstep(0.0,0.45,hold))
+		var star:=PackedVector2Array()
+		for k in 16:
+			var radius:=6.5
+			if k%2==0:
+				radius=16 if k%4 else (48 if k==0 else (23 if k==8 else 32))
+			star.append((Vector2.RIGHT.rotated(k*TAU/16-0.22)*radius*size).round())
+		for layer in [1.0,0.79,0.41]:
+			var points:=PackedVector2Array()
+			for point in star:
+				points.append(palm+point*layer)
+			var color:=Color("ff8b13") if layer==1.0 else (Color("ffed32") if layer==0.79 else WHITE)
+			c.draw_colored_polygon(points,color)
 	for k in 7:
 		var ray:=Vector2.RIGHT.rotated((k-3)*0.31)
 		var pt:=palm+ray*(10+travel*(31+k%3*5))+Vector2.DOWN*u*u*11
@@ -1364,6 +1389,8 @@ func paint_effects(p,c:Node2D) -> void:
 	if guard>0 or strike>0:
 		var reach:=maxf(guard,strike)
 		var point:=Vector2(10+reach*15,-37)
+		if p.mode!="idle" and AIM.has(p.mode):
+			point=grip
 		if guard>0:
 			c.draw_arc(point,7+guard*8,-1.25,1.25,12,GOLD,2)
 		elif attack in ["punch","launch","boost"]:
@@ -1384,7 +1411,8 @@ func paint_effects(p,c:Node2D) -> void:
 				var end:=grip+bore(kind).rotated(kick_angle)
 				for v in [Vector2.RIGHT,Vector2.UP]:
 					c.draw_line(end-v*8*glint,end+v*8*glint,Color(GOLD,glint),2)
-		gun(c,kind,role,center,flip)
+		if coin_frame<0 and not AIM.has(p.mode):
+			gun(c,kind,role,center,flip)
 		# The fingers from the current animation frame close over the handle.
 		if coin_frame<0 and AIM.has(p.mode):
 			var sheet:Texture2D=AIM[p.mode]

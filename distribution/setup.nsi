@@ -116,7 +116,7 @@ Section
   IfErrors rollback
   commit:
   ClearErrors
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.2.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.2.1"
   IfErrors rollback
   Delete "$INSTDIR\V1-Desktop.previous"
   Goto done

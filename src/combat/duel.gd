@@ -212,6 +212,8 @@ func sync(p,dt:float) -> void:
 		return
 	if arena.freeze>0:
 		arena.freeze=maxf(0,arena.freeze-dt)
+		if arena.time==arena.parried:
+			p.actor.queue_redraw()
 		return
 	if phase=="battle":
 		var points:=[p.foot,arena.target]

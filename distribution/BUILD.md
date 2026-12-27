@@ -1,6 +1,6 @@
 # Small Windows template
 
-The 1.2.0 build uses Godot commit `6b1d9928daae3867beddb1110a99468b4b09cf34`, MSVC 14.44, Python and SCons. Work in a separate, clean Godot source checkout.
+The 1.2.1 build uses Godot commit `6b1d9928daae3867beddb1110a99468b4b09cf34`, MSVC 14.44, Python and SCons. Work in a separate, clean Godot source checkout.
 
 1. Apply `build.patch` with `git apply` from the engine root and copy `angle_compat.cpp` into `platform/windows/`. The patch adjusts compiler settings for the GDScript VM and includes MSVC compatibility functions for the ANGLE static library.
 2. Use Godot’s `misc/scripts/install_angle.py` on Windows, or unpack the x86_64 MSVC ANGLE libraries from the godot-angle-static chromium/8118.1 release and set `angle_libs` to their directory.

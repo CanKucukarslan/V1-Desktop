@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="V1 Desktop"
-config/version="1.2.0"
+config/version="1.2.1"
 run/main_scene="res://src/pet/pet.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60

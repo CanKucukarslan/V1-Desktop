@@ -26,6 +26,13 @@ const HEIGHTS = {
 	"sit_down":[0,1,3,6,10,14,18,21,22],
 	"stand_up":[22,22,21,18,13,8,4,1,0,0]
 }
+# Match the closest wake pose when an interaction interrupts falling asleep.
+const WAKE_FROM_DOZE := [12,12,9,9,9,5,4,4,4,1,1,0]
+const PROFILE := ["run","chase","dash","wall"]
+const FRONT := ["idle","walk","stand_up","balance","peek"]
+const TURN_MS := 45
+var turn_poses:Array[String]=[]
+var drag_offset:=Vector2.ZERO
 var pending := ""
 const ZOOM := 2
 var sheets:Dictionary[String,Texture2D]
@@ -235,7 +242,7 @@ func paint_head(j:int,top:int,tilt:int=gaze.y) -> void:
 		center=joint+Vector2(-1 if mode=="idle" else 0,-6).rotated(deg_to_rad(tilt*5)).round()
 	actor.draw_line(joint,center,Color("0b092c"),5)
 	actor.draw_line(joint,center,Color("302b44"),3)
-	actor.draw_set_transform(center,0,Vector2(gaze.x*facing if look_left>0 else 1,1))
+	actor.draw_set_transform(center,0,Vector2(gaze.x*facing if look_left>0 and not duel.live() else 1,1))
 	actor.draw_texture_rect_region(HEAD,Rect2(-16,-16,32,32),Rect2((7+tilt)*32,glow*32,32,32))
 	Jaw.head(actor,tilt)
 	holiday.hat(actor,Vector2(0,-4))
@@ -410,7 +417,43 @@ func _hover() -> void:
 	if mode=="sleep" and not paused:
 		change("wake")
 
+# Reuse the planted poses from the original atlases. Only the drawing changes,
+# so movement, takeoff, input and attack timing keep their original clocks.
+func prepare_turn(next:String) -> void:
+	turn_poses.clear()
+	if tossed:
+		return
+	if mode in FRONT and next in PROFILE:
+		turn_poses.assign(["sit_down","jump","slide"])
+	elif mode in FRONT and next=="jump":
+		turn_poses.append("sit_down")
+	elif mode in PROFILE and next in ["idle","walk","pounce","balance"]:
+		turn_poses.assign(["slide","jump","sit_down"])
+	elif mode=="slide" and frame<15 and next=="idle":
+		turn_poses.assign(["jump","sit_down"])
+	elif mode=="land" and next in ["idle","sit_down","dizzy","angry"]:
+		turn_poses.append("sit_down")
+
+func turn_clip() -> String:
+	if not turn_poses.is_empty():
+		var index:=floori((frame*float(PERIOD[mode])+elapsed)/TURN_MS)
+		if index<turn_poses.size():
+			return turn_poses[index]
+	return ""
+
+func paint_turn(clip:String) -> void:
+	var j:=1 if clip=="sit_down" else 0
+	var tex:=sheets[clip]
+	actor.draw_set_transform(Vector2(sprite_pivot(mode)-sprite_pivot(clip),0))
+	actor.draw_texture_rect_region(tex,Rect2(56,57,64,64),Rect2(j*64,0,64,64))
+	Caps.paint(actor,tex,j,57)
+	Jaw.frame(actor,clip,j,57)
+	holiday.dress(actor,clip,j,57)
+	actor.draw_set_transform(Vector2.ZERO)
+
 func change(next:String) -> void:
+	prepare_turn(next)
+	var start_frame:int=WAKE_FROM_DOZE[frame] if mode=="doze" and next=="wake" and frame<WAKE_FROM_DOZE.size() else 0
 	tricks.reset_strokes()
 	personality.listening=false
 	mode=next
@@ -419,7 +462,7 @@ func change(next:String) -> void:
 	if mode=="sleep":
 		personality.dreaming=randf()<0.45
 		personality.effort=0
-	frame=0
+	frame=start_frame
 	elapsed=0
 	if mode=="angry":
 		limit=34
@@ -649,7 +692,7 @@ func lost_support() -> void:
 			var x:=clampi(roundi(foot.x),left,right)
 			if absf(x-foot.x)>48 or abs(e[1]-seat[1])>96:
 				continue
-			foot.y+=offset_y()*1.65
+			foot.y+=support_offset()
 			catch_edge(PackedInt64Array([e[0],e[1],e[2],e[3],e[4],x]),true)
 			return
 	# A vanished ledge can expose another window below. Do not grab
@@ -693,11 +736,15 @@ func settle(dt:float) -> void:
 		foot=target
 		change("land")
 
+func support_offset() -> int:
+	var height:=offset_y()
+	return height*ZOOM-roundi(taskbar_shift*height/22.0)
+
 func release_seat() -> void:
 	settling=0
 	dropped=false
 	pending=""
-	foot.y+=offset_y()*1.65
+	foot.y+=support_offset()
 	seat.clear()
 	flying=false
 	speed_y=0
@@ -760,6 +807,8 @@ func _input(event:InputEvent) -> void:
 			if not event.shift_pressed:
 				action(2)
 		elif event.button_index==MOUSE_BUTTON_LEFT and not paused:
+			drag_offset=foot-Vector2(DisplayServer.mouse_get_position())
+			drag_offset.y+=support_offset()
 			pending=""
 			seat.clear()
 			settling=0
@@ -828,7 +877,11 @@ func finish_run() -> void:
 	change("slide")
 
 func advance() -> void:
-	if duel.live() and mode in ["idle","walk","run","slide","dash","land","balance","peek","climb","sit_down","sit","wake","doze","stand_up","dizzy","angry"]:
+	if duel.live() and mode in ["sit_down","sit","wake","doze"]:
+		pending="idle"
+		change("stand_up")
+		return
+	if duel.live() and mode in ["idle","walk","run","slide","dash","land","balance","peek","climb","stand_up","dizzy","angry"]:
 		if mode=="climb" and not seat.is_empty():
 			foot=Vector2(seat[5],seat[2])
 		dizzy_on_landing=false
@@ -1128,7 +1181,7 @@ func _process(dt:float) -> void:
 		var screen:=DisplayServer.get_screen_from_rect(Rect2i(mouse,Vector2i(2,2)))
 		if screen>=0:
 			bounds=DisplayServer.screen_get_usable_rect(screen)
-		foot=Vector2(mouse)+Vector2(-4*facing,82)
+		foot=Vector2(mouse)+drag_offset
 		foot.x=clampf(foot.x,bounds.position.x+64,bounds.end.x-64)
 		foot.y=clampf(foot.y,bounds.position.y+windows.headroom,bounds.end.y)
 		sample_mouse(mouse,Time.get_ticks_msec())
@@ -1173,6 +1226,12 @@ func _process(dt:float) -> void:
 		move_along_edge(dt)
 	elif mode!="drag":
 		foot.x=clampf(foot.x,bounds.position.x+64,bounds.end.x-64)
+	if not turn_poses.is_empty():
+		var age:float=frame*PERIOD[mode]+elapsed
+		if floori(age/TURN_MS)!=floori((age+dt*1000)/TURN_MS):
+			actor.queue_redraw()
+		if age+dt*1000>=turn_poses.size()*TURN_MS:
+			turn_poses.clear()
 	elapsed+=dt*1000
 	var period:float=personality.beat*125.0 if mode=="dance" else PERIOD[mode]
 	if elapsed>=period:
@@ -1187,18 +1246,23 @@ func _process(dt:float) -> void:
 		actor.queue_redraw()
 	move_pet()
 
+func sprite_pivot(clip:String) -> int:
+	if clip in ["coin","angry","inspect"]:
+		return 100
+	return 83 if clip in ["jump","fall","land","wall"] else 84
+
 func move_pet() -> void:
-	# Mirror around the midpoint of the boots. The 96px coin atlas adds 16px on each side.
-	var pivot:=56+28
-	if mode in ["coin","angry","inspect"]:
-		pivot+=16
-	elif mode in ["jump","fall","land","wall"]:
-		pivot-=1
+	var pivot:=sprite_pivot(mode)
 	var direction:=facing
 	if duel.live() and mode!="drag" and not tossed:
-		duel.arena.update_aim(self)
-	if duel.live() and not tossed and mode!="drag" and (duel.arena.weapon(duel.role,duel.elapsed)!="" or duel.arena.guard>0 or duel.arena.strike>0):
-		direction=-duel.arena.turn
+		var a=duel.arena
+		a.update_aim(self)
+		var attacking:bool=a.weapon(a.role,a.time)!="" or a.guard>0 or a.strike>0
+		if attacking:
+			direction=-a.turn
+		# Never resume a half-finished turn after an attack or an aerial move.
+		if attacking or a.riding() or a.bracing() or a.defeated() or a.coin_frame>=0:
+			turn_poses.clear()
 	var transform_key:=Vector2i(direction,pivot)
 	if tossed:
 		# Rotate about the torso in screen space, independent of sprite mirroring.
@@ -1239,6 +1303,8 @@ func paint() -> void:
 		var tilt:float=-duel.arena.turn*signf(actor.scale.x)*0.32*recoil
 		actor.draw_set_transform(pivot-pivot.rotated(tilt)+Vector2.UP*recoil*5,tilt)
 	if fighting and duel.arena.coin_frame>=0 and mode=="idle":
+		# The revolver passes behind the lens as the wrist rises for the toss.
+		duel.arena.draw_held_weapon(self,actor)
 		var i:int=duel.arena.coin_frame
 		actor.draw_texture_rect_region(Coin.POSES,Rect2(40,25,96,96),Rect2((i%9)*96,floori(i/9.0)*96,96,96))
 		actor.draw_set_transform(Vector2(-16,0))
@@ -1250,7 +1316,10 @@ func paint() -> void:
 			holiday.hat(actor,Vector2(41+pt[0],23+pt[1]),roundi(sin(i*0.72)))
 		duel.arena.paint_effects(self,actor)
 		return
-	if tossed:
+	var turn:="" if tossed else turn_clip()
+	if not turn.is_empty():
+		paint_turn(turn)
+	elif tossed:
 		var pose:=tuck_frame()
 		actor.draw_texture_rect_region(TUCK,Rect2(56,57,64,64),Rect2(64*pose,0,64,64))
 		Caps.paint(actor,TUCK,pose,57)
@@ -1266,8 +1335,8 @@ func paint() -> void:
 		shot.paint(actor,frame)
 		holiday.dress(actor,"poses",shot.pose,25)
 	else:
-		var shy:=personality.shy>0 and mode in ["idle","sit"]
-		var looking:=(look_left>0 or (personality.listening and not fighting) or shy) and mode in BODIES
+		var shy:=not fighting and personality.shy>0 and mode in ["idle","sit"]
+		var looking:=not fighting and (look_left>0 or personality.listening or shy) and mode in BODIES
 		var tex:Texture2D=BODIES[mode] if looking else sheets[mode]
 		var j:=frame%(tex.get_width()/64)
 		if mode=="dash":
@@ -1284,6 +1353,7 @@ func paint() -> void:
 			clip="run"
 		var row:=0
 		var head_tilt:=gaze.y
+		var armed:=false
 		if fighting:
 			var a=duel.arena
 			# Movement and attacks share one sprite-sheet draw path.
@@ -1302,24 +1372,61 @@ func paint() -> void:
 				tex=BODIES["idle"]
 				head_tilt=roundi(8*a.arc(a.time,-a.INTRO,a.draw_start(a.role)))
 			elif a.strike>0 or a.guard>0:
-				tex=a.PUNCH if a.guard>0 or a.attack in ["punch","launch","boost"] else a.KICK
-				j=roundi(5*maxf(a.guard,a.strike))
-				if a.attack=="clash" and a.guard==0:
-					tex=a.AIR_KICK
-				clip="jump" if tex==a.AIR_KICK else "idle"
+				var weight:=maxf(a.guard,a.strike)
+				var fist:bool=a.guard>0 or a.attack in ["punch","launch","boost"]
+				if fist and mode!="idle" and a.AIM.has(mode):
+					# Raise the matching arm without replacing the stride, wings or legs.
+					tex=a.AIM[mode]
+					row=a.fist_row()
+				elif mode=="idle" or (not fist and mode in ["jump","fall"]):
+					tex=a.PUNCH if fist else (a.AIR_KICK if mode!="idle" else a.KICK)
+					j=roundi(5*weight)
+					clip="jump" if tex==a.AIR_KICK else "idle"
 				looking=false
 			elif a.weapon(a.role,a.time)!="" and a.AIM.has(mode):
+				armed=true
 				tex=a.AIM[mode]
 				row=a.pitch
 				looking=mode=="idle"
 				head_tilt=clampi(roundi(-rad_to_deg(a.aim_angle)/5.0),-7,13)
-			elif mode=="idle" and maxf(a.cover,maxf(a.dodge,a.flinch))>0.12:
-				tex=sheets["land"]
-				clip="land"
-				j=clampi(4-roundi(3*maxf(a.cover,maxf(a.dodge,a.flinch))),1,4)
-				looking=false
-		actor.draw_texture_rect_region(tex,Rect2(56,top,64,64),Rect2(j*64,row*64,64,64))
+			elif mode=="idle" and maxf(a.cover,maxf(a.dodge,a.flinch))>0:
+				# Keep the planted idle body. Knockback already moves the feet.
+				tex=BODIES["idle"]
+				looking=true
+				head_tilt=clampi(roundi(5*a.flinch-6*maxf(a.cover,a.dodge)),-6,5)
+		# Unarmed slides unfold the wings in both desktop and duel playback.
+		if mode=="slide" and frame>=14 and tex==sheets["slide"]:
+			clip="jump" if frame==14 else "sit_down"
+			tex=sheets[clip]
+			j=0 if frame==14 else 1
+		# Profile frames have the head baked in. Put the stock on the far
+		# side of the arm so a steep shot cannot cover the lens or hat.
+		if armed and mode not in ["idle","walk"]:
+			duel.arena.draw_held_weapon(self,actor)
+		var split:=64
+		if fighting and duel.arena.AIM.has(mode):
+			var a=duel.arena
+			# One-handed actions keep the rear arm and the wing occlusion of
+			# the current movement. The two-handed weapons need both grips.
+			if tex==a.PUNCH:
+				split=30
+			elif tex==a.AIM[mode] and mode!="idle" and (a.guard>0 or a.strike>0 or a.weapon(a.role,a.time)=="revolver"):
+				split=Caps.anchor(mode,j).x+2
+		actor.draw_texture_rect_region(tex,Rect2(56,top,split,64),Rect2(j*64,row*64,split,64))
+		if split<64:
+			var rear:Texture2D=sheets[mode]
+			var back_frame:=0 if tex==duel.arena.PUNCH else j
+			actor.draw_texture_rect_region(rear,Rect2(56+split,top,64-split,64),Rect2(back_frame*64+split,0,64-split,64))
 		Caps.paint(actor,tex,j+row*(tex.get_width()/64),top)
+		# The idle head is a separate layer, above the gun and spread wings.
+		if armed and mode in ["idle","walk"]:
+			duel.arena.draw_held_weapon(self,actor)
+			if mode=="walk":
+				# Walking has spread wings but its head is part of the sheet.
+				var eye:Array=Jaw.POINTS.walk[j]
+				var patch:=Vector2(eye[0]-5,eye[1]-10)
+				var size:=Vector2(21,15)
+				actor.draw_texture_rect_region(tex,Rect2(Vector2(56,top)+patch,size),Rect2(Vector2(j*64,row*64)+patch,size))
 		if fighting and tex in [duel.Arena.PUNCH,duel.Arena.KICK,duel.Arena.AIR_KICK]:
 			j=0
 		if shy:

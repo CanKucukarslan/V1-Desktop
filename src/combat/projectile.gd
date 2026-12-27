@@ -116,6 +116,11 @@ func launch(a:Vector2,b:Vector2,gun:String,color:Color,life:float) -> void:
 	start=a
 	target=b
 
+func flight_fraction() -> float:
+	var t:=clampf(age/duration,0,1)
+	# Only reflected projectiles accelerate. The smoke and sprite use the same curve.
+	return t*(0.62+0.38*t) if returned else t
+
 func _process(_dt:float) -> void:
 	var p=pet if pet!=null else get_parent()
 	if not p.duel.live() or p.concealed:
@@ -124,14 +129,17 @@ func _process(_dt:float) -> void:
 		return
 	if p.paused or p.duel.blocked or p.menu.visible or p.mode=="drag":
 		return
+	# Keep the glove visible until the impact hold releases the reflected shot.
+	if returned:
+		visible=p.duel.arena.time!=p.duel.arena.parried or p.duel.arena.freeze<=0
 	age=maxf(0,p.duel.elapsed-born)
 	if finisher and kind in ["rail","salvo","prism"] and age<=0.25:
 		world_target=p.duel.arena.target_core()
 		target=world_target
 	if kind=="rocket" and age<=duration:
-		var t:=clampf(age/duration,0,1)
+		var t:=flight_fraction()
 		if not evaded or t<0.83:
-			world_target=p.duel.arena.target_core() if finisher else p.duel.arena.target-Vector2(0,72)
+			world_target=p.duel.arena.target_core() if finisher or returned else p.duel.arena.target-Vector2(0,72)
 		if evaded:
 			var past:=(world_target-world_start).normalized()
 			var slip:=smoothstep(0.72,1.0,t)
@@ -143,6 +151,8 @@ func _process(_dt:float) -> void:
 			target+=Vector2(56*side,-7)
 		var point:=world_start.lerp(target,t)+Vector2.UP*4*t*(1-t)*lift
 		record_smoke(point)
+	elif kind=="counter" and returned:
+		target=p.duel.arena.target_core()
 	elif kind=="boost":
 		target=p.duel.arena.target-Vector2(0,72)
 	elif kind=="minigun" and not evaded:
@@ -171,7 +181,9 @@ static func rocket_body(c:Node2D,clock:float) -> void:
 	c.draw_rect(Rect2(6,-5,7,2),Color("ff9c51"))
 
 func _draw() -> void:
-	var t:=clampf(age/duration,0,1)
+	if returned and age<=0:
+		return
+	var t:=flight_fraction()
 	var dir:=(target-start).normalized()
 	if kind=="rocket":
 		for puff in smoke:
@@ -239,13 +251,14 @@ func _draw() -> void:
 		draw_circle(head,6,Color.WHITE)
 		draw_arc(head,17,dir.angle()-1.24,dir.angle()+1.24,14,Color.WHITE,2)
 	elif kind=="counter":
+		# A compact fan leaves the glove instead of lighting the whole path at contact.
 		for n in range(-2,3):
-			var end:=target+dir.orthogonal()*n*6
-			var tail:=start.lerp(end,t*t)
-			var offset:=dir.orthogonal()*n*12*(1-t)
-			draw_line(tail+offset,tail+offset+dir*minf(26,tail.distance_to(end)),Color(hue,1-t),3)
-			draw_line(tail,end,Color("ffac19",1-t),4)
-			draw_line(tail,end,Color(Color.WHITE,1-t),1.5)
+			var spread:=dir.orthogonal()*n
+			var head:=start.lerp(target,t)+spread*(9*sin(PI*t)+3*t)
+			var tail:=head-dir*minf(t*start.distance_to(target),32+46*t)
+			draw_line(tail,head,Color("ff931c"),4)
+			draw_line(tail.lerp(head,0.25),head,hue,2)
+			draw_circle(head,2.5,Color.WHITE)
 	elif kind=="shotgun":
 		if not intercept and not evaded:
 			blast(dir)
