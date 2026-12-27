@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize() -> void:
 	run.call_deferred()
 func run() -> void:
-	var p=load("res://pet.tscn").instantiate()
+	var p=load("res://src/pet/pet.tscn").instantiate()
 	root.add_child(p)
 	p.set_process(false)
 	seed(106)

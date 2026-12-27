@@ -1,14 +1,14 @@
 extends SceneTree
-const Arena=preload("res://arena.gd")
+const Arena=preload("res://src/combat/arena.gd")
 func _initialize():
 	run.call_deferred()
 func run():
 	var vp:=SubViewport.new()
-	vp.size=preload("res://duel.gd").FIGHT_SIZE
+	vp.size=preload("res://src/combat/duel.gd").FIGHT_SIZE
 	vp.transparent_bg=true
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var p=load("res://pet.tscn").instantiate()
+	var p=load("res://src/pet/pet.tscn").instantiate()
 	p.headless=true
 	vp.add_child(p)
 	p.set_process(false)

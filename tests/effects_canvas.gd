@@ -1,7 +1,7 @@
 extends SceneTree
 class Subject extends Node:
-	var duel=preload("res://duel.gd").new()
-	var windows=preload("res://edges.gd").new()
+	var duel=preload("res://src/combat/duel.gd").new()
+	var windows=preload("res://src/desktop/edges.gd").new()
 	var mode="idle"
 	var menu=Node2D.new()
 	var headless=false
@@ -32,7 +32,7 @@ func run():
 		p.bounds=layout
 		var offset=Vector2(layout.position-Vector2i(-960,-80))
 		p.foot=Vector2(-850,300)+offset
-		d.arena=preload("res://arena.gd").new()
+		d.arena=preload("res://src/combat/arena.gd").new()
 		var a=d.arena
 		a.target=Vector2(-125,300)+offset
 		a.current_muzzle=Vector2(-760,228)+offset

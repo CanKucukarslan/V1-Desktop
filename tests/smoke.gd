@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize() -> void:
 	run.call_deferred()
 func run() -> void:
-	var pet=load("res://pet.tscn").instantiate()
+	var pet=load("res://src/pet/pet.tscn").instantiate()
 	root.add_child(pet)
 	pet.set_process(false)
 	for state in ["idle","sit_down","sit","sleep","stand_up","coin","miss","walk","run","slide","drag","jump"]:
@@ -46,7 +46,7 @@ func run() -> void:
 	for expected in [not original,original]:
 		pet.menu.id_pressed.emit(2)
 		assert(pet.holiday.enabled==expected and pet.menu.is_item_checked(2)==expected)
-		var stored=load("res://holiday.gd").new()
+		var stored=load("res://src/pet/holiday.gd").new()
 		stored.load_setting()
 		assert(stored.enabled==expected)
 	pet.action(0)

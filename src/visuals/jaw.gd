@@ -1,7 +1,7 @@
 extends RefCounted
 
 # A small vent under the lens, in the same local pixel grid as the head.
-const POINTS=preload("res://hat_points.gd").DATA
+const POINTS=preload("res://src/visuals/hat_points.gd").DATA
 const TILT=[0,-2,-5,-8,-10,-4,3,10,17,25,32,39,39,39,39,39,43,39,35,31,25,18,11,5,3,2,0]
 const ROWS=[".kkkkk.","khhhbsk","kbbsssk","kssssk.","kkkkk.."]
 const PALETTE={"k":Color("0b092c"),"h":Color("8186ff"),"b":Color("413cc4"),"s":Color("302b44")}

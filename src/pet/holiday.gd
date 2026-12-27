@@ -1,5 +1,5 @@
 extends RefCounted
-const POINTS=preload("res://hat_points.gd").DATA
+const POINTS=preload("res://src/visuals/hat_points.gd").DATA
 var note:="İyi yıllar, dostum!"
 const INK=Color("100f2e")
 const RED=Color("e73753")

@@ -20,6 +20,19 @@ The installed app checks GitHub’s latest stable release endpoint on startup an
 
 The Windows helper uses window geometry, foreground process information and local media playback state for movement, game detection and music reactions. Duels use loopback networking. The release check contacts GitHub without sending window or media information. The helper and cached settings live under the Godot user data folder for V1 Desktop.
 
+## Project layout
+
+| Folder | Contents |
+| --- | --- |
+| [src/pet](src/pet) | [Main scene](src/pet/pet.tscn), movement, personality and activities |
+| [src/desktop](src/desktop) | Window tracking, tray menu and release checks |
+| [src/combat](src/combat) | Duels, tactics, weapons and projectiles |
+| [src/visuals](src/visuals) | Character details, shaders and visual effects |
+| [art](art) | Pixel art and animation sheets |
+| [native](native) | Windows helper and application icon |
+| [distribution](distribution) | Installer, translations and build scripts |
+| [tests](tests) | Behaviour and rendering checks |
+
 ## Build on Windows
 
 Use Godot 4.8 stable, the Windows SDK with Windows.winmd, .NET Framework 4.8, PowerShell 7 and Unicode NSIS 3. Use a clean checkout. Executables and build caches are deliberately excluded.

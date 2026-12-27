@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Jaw=preload("res://jaw.gd")
+const Jaw=preload("res://src/visuals/jaw.gd")
 const DARK=Color("0b092c")
 const BLUE=Color("413cc4")
 const LIGHT=Color("8186ff")

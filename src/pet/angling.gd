@@ -1,5 +1,5 @@
 extends RefCounted
-const Jaw=preload("res://jaw.gd")
+const Jaw=preload("res://src/visuals/jaw.gd")
 
 const BOOT=["..kkkkkk..","..kvvbbk..","..kbbvbk..","..kkbbbk..","..ksggsk..",".ksggggk..","ksgggggkk.","ksssssssk.","kkkkkkkkk."]
 const FISH=[".......c...","..b...ccc..","..bb.cccccb","..bccwwcwcb",".bcccccwckc","..bcccccccb","..bb.wwwbb.","..b...b...."]

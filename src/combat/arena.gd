@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Coin=preload("res://coin.gd")
-const RED=preload("res://rival.gdshader")
+const Coin=preload("res://src/combat/coin.gd")
+const RED=preload("res://src/visuals/rival.gdshader")
 const INTRO=1.65
 const CYAN=Color("60edff")
 const CORAL=Color("ff514e")
@@ -62,7 +62,7 @@ var next_jump:=0.0
 var current_muzzle:=Vector2.ZERO
 var impacts:Array[float]=[]
 var next_run:=0.0
-const GRIPS=preload("res://grips.gd").DATA
+const GRIPS=preload("res://src/visuals/grips.gd").DATA
 const AIM={
 	"idle":preload("res://art/aim_idle.png"),
 	"walk":preload("res://art/aim_walk.png"),
@@ -108,9 +108,9 @@ var jumps:=0
 var aim_angle:=0.0
 var turn:=1
 var coin_origin:=Vector2.ZERO
-const Chain=preload("res://ricochet.gd")
+const Chain=preload("res://src/combat/ricochet.gd")
 var coin_points:=PackedVector2Array()
-const Trail=preload("res://projectile.gd")
+const Trail=preload("res://src/combat/projectile.gd")
 
 static func red_material() -> ShaderMaterial:
 	var material:=ShaderMaterial.new()
@@ -124,7 +124,7 @@ func arc(t:float,start:float,end:float) -> float:
 	var u:=clampf((t-start)/(end-start),0,1)
 	return 4*u*(1-u)
 
-const Brain=preload("res://tactics.gd")
+const Brain=preload("res://src/combat/tactics.gd")
 var brain:=Brain.new()
 var ending:=0
 var start:=-10.0
@@ -556,7 +556,7 @@ func exchange(p,previous:float) -> void:
 
 
 const KICKBACK={"revolver":0.30,"shotgun":0.23,"minigun":0.037,"rocket":0.12,"rail":0.085}
-const Arsenal=preload("res://arsenal.gd")
+const Arsenal=preload("res://src/combat/arsenal.gd")
 
 func bore(kind:String) -> Vector2:
 	return Arsenal.bore(kind)
@@ -622,7 +622,7 @@ func gun(c:Node2D,kind:String,i:int,center:Vector2,flip:int) -> void:
 			c.draw_rect(Rect2(origin+Vector2(cut,2),Vector2(1,tex.get_height()-4)),tint(i))
 		return
 	c.draw_texture(tex,origin)
-	preload("res://flash.gd").mechanism(c,kind,origin,age)
+	preload("res://src/visuals/flash.gd").mechanism(c,kind,origin,age)
 	match kind:
 		"minigun":
 			if age<interval:
@@ -1000,7 +1000,7 @@ func update_aim(p) -> void:
 	var n:int=AIM[clip].get_width()/64
 	var j:int=p.frame%n
 	var pivot:=27 if clip in ["jump","fall","land"] else 28
-	var anchor:=preload("res://shoulders.gd").anchor(clip,j)
+	var anchor:=preload("res://src/visuals/shoulders.gd").anchor(clip,j)
 	shoulder=Vector2(pivot-anchor.x,anchor.y+3-61)
 	var slope:=(local-shoulder).angle()
 	pitch=0 if slope< -0.32 else (2 if slope>0.35 else 1)
@@ -1399,7 +1399,7 @@ func paint_effects(p,c:Node2D) -> void:
 		var age:=last_shot(role,time)
 		c.draw_set_transform(center+tip*Vector2(flip,1),flip*kick_angle,Vector2(flip,1))
 		var serial:=floori(age*60) if kind=="rail" else maxi(0,floori((time-trigger)/interval))
-		preload("res://flash.gd").draw(c,kind,age,tint(role),serial)
+		preload("res://src/visuals/flash.gd").draw(c,kind,age,tint(role),serial)
 		c.draw_set_transform(center,0,Vector2(flip,1))
 	parry_flash(c,time-parried)
 	burst(c,Vector2(0,-16 if p.mode=="slide" else -36),(time-explosion)/0.4,GOLD,42)

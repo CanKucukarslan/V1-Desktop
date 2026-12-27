@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Arena=preload("res://arena.gd")
+const Arena=preload("res://src/combat/arena.gd")
 const HOST="127.0.0.1"
 var listener:=TCPServer.new()
 var socket:StreamPeerTCP
@@ -100,7 +100,7 @@ var effects:Window
 func prepare_effects(p) -> void:
 	if p.headless or is_instance_valid(effects):
 		return
-	effects=preload("res://effect_window.gd").new()
+	effects=preload("res://src/visuals/effect_window.gd").new()
 	effects.visible=false
 	effects.borderless=true
 	effects.unfocusable=true

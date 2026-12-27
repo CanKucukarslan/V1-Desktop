@@ -1,12 +1,12 @@
 extends Node2D
-const Caps=preload("res://shoulders.gd")
-const Jaw=preload("res://jaw.gd")
+const Caps=preload("res://src/visuals/shoulders.gd")
+const Jaw=preload("res://src/visuals/jaw.gd")
 
-const Coin = preload("res://coin.gd")
-var duel:=preload("res://duel.gd").new()
-var holiday:=preload("res://holiday.gd").new()
-var tricks:=preload("res://tricks.gd").new()
-var fishing:=preload("res://angling.gd").new()
+const Coin = preload("res://src/combat/coin.gd")
+var duel:=preload("res://src/combat/duel.gd").new()
+var holiday:=preload("res://src/pet/holiday.gd").new()
+var tricks:=preload("res://src/pet/tricks.gd").new()
+var fishing:=preload("res://src/pet/angling.gd").new()
 var concealed:=false
 var manual_hide:=false
 var screen_poll:=0.0
@@ -17,7 +17,7 @@ var crossing_to:=Vector2.ZERO
 var destination:=Rect2i()
 var crossing_duration:=0.0
 var crossing_time:=0.0
-var personality:=preload("res://personality.gd").new()
+var personality:=preload("res://src/pet/personality.gd").new()
 const BACK=preload("res://art/bashful.png")
 const PERIOD = {"pounce":55,"hang":55,"dance":60,"balance":60,"peek":65,"fish":85,"wall":40,"dash":36,"inspect":65,"chase":50,"climb":65,"angry":50,"slide":50,"sit_down":70,"stand_up":60,"idle":180,"walk":100,"run":50,"jump":50,"drag":70,"fall":60,"land":60,"dizzy":75,"sit":100,"doze":120,"sleep":150,"wake":75,"coin":50}
 const SITTING = ["fish","sit","doze","sleep","wake"]
@@ -38,14 +38,14 @@ var foot := Vector2.ZERO
 var speed_y := 0.0
 var bounds := Rect2i(0,0,1280,720)
 var shot:Coin
-const PetMenu = preload("res://pet_menu.gd")
+const PetMenu = preload("res://src/desktop/pet_menu.gd")
 var menu:PetMenu
 var tray:StatusIndicator
 var releases:HTTPRequest
 var headless := false
 var paused := false
 var actor := Node2D.new()
-var windows := preload("res://edges.gd").new()
+var windows := preload("res://src/desktop/edges.gd").new()
 var seat := PackedInt64Array()
 var origin := Vector2.ZERO
 var flight := 0.0
@@ -86,7 +86,7 @@ var spin_time := 0.0
 var spin_duration := 0.0
 var turns := 0
 const TUCK=preload("res://art/tuck.png")
-const Beam=preload("res://beam.gd")
+const Beam=preload("res://src/visuals/beam.gd")
 var throw_times:Array[float]=[]
 var active_time:=0.0
 var cursor_target:=Vector2.ZERO
@@ -388,7 +388,7 @@ func _ready() -> void:
 		tray.pressed.connect(tray_pressed)
 		add_child(tray)
 		sync_tray()
-		releases=preload("res://releases.gd").new()
+		releases=preload("res://src/desktop/releases.gd").new()
 		add_child(releases)
 		releases.begin(self)
 	elif menu:
@@ -1257,7 +1257,7 @@ func paint() -> void:
 		Jaw.frame(actor,"tuck",pose,57)
 		holiday.dress(actor,"tuck",pose,57)
 	elif mode in ["hang","dance","pounce"]:
-		preload("res://playful.gd").paint(self)
+		preload("res://src/pet/playful.gd").paint(self)
 	elif mode=="inspect":
 		holiday.dress(actor,"poses",tricks.inspect_gun(actor,frame),25)
 	elif mode=="angry":

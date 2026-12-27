@@ -1,6 +1,6 @@
 extends RefCounted
-const Caps=preload("res://shoulders.gd")
-const Jaw=preload("res://jaw.gd")
+const Caps=preload("res://src/visuals/shoulders.gd")
+const Jaw=preload("res://src/visuals/jaw.gd")
 
 const POSES = preload("res://art/poses.png")
 const GUN = preload("res://art/gun.png")

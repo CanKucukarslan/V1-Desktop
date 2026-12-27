@@ -1,8 +1,8 @@
 extends RefCounted
-const Caps=preload("res://shoulders.gd")
-const Jaw=preload("res://jaw.gd")
+const Caps=preload("res://src/visuals/shoulders.gd")
+const Jaw=preload("res://src/visuals/jaw.gd")
 
-const Coin=preload("res://coin.gd")
+const Coin=preload("res://src/combat/coin.gd")
 const CLIPS={"pounce":"idle","hang":"climb","dance":"idle","balance":"idle","peek":"walk","wall":"jump","dash":"run","chase":"run","inspect":"idle"}
 const LIMITS={"pounce":24,"hang":24,"dance":64,"balance":21,"peek":31,"wall":48,"dash":9,"chase":42,"inspect":48}
 var wall_x:=0.0

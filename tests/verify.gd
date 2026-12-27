@@ -17,7 +17,7 @@ func test_trails(pet) -> void:
 	var edge:=PackedInt64Array([10,-840,540,-40,800,-660,-50])
 	var a:=Vector2(-1100,440)
 	var b:=Vector2(-304,540)
-	var shot=preload("res://projectile.gd").new()
+	var shot=preload("res://src/combat/projectile.gd").new()
 	shot.blocked_shot=true
 	shot.plan_nails(a,b,field,[edge])
 	check(shot.pins.size()==3 and shot.pins[1].point==b,"cover catches three nails")
@@ -29,7 +29,7 @@ func test_trails(pet) -> void:
 	shot.blocked_shot=false
 	shot.plan_nails(a,b,field,[])
 	check(shot.pins.size()==1 and shot.pins[0].point.y==720,"glancing nail reaches floor")
-	pet.duel.arena=preload("res://arena.gd").new()
+	pet.duel.arena=preload("res://src/combat/arena.gd").new()
 	pet.duel.arena.target=b
 	shot.launch(a,b,"minigun",Color.WHITE,0.25)
 	pet.add_child(shot)
@@ -45,7 +45,7 @@ func test_trails(pet) -> void:
 	pet.duel.message(pet,"pos -304 540 0 0 0 0 -304 540")
 	check(not pet.duel.arena.target_sliding,"legacy pose defaults to standing")
 	for outcome in ["hit","cover","parry","dodge"]:
-		var blast=preload("res://projectile.gd").new()
+		var blast=preload("res://src/combat/projectile.gd").new()
 		blast.intercept=outcome=="parry"
 		blast.evaded=outcome=="dodge"
 		blast.blocked_shot=outcome=="cover"
@@ -59,7 +59,7 @@ func test_trails(pet) -> void:
 		check(blast.is_queued_for_deletion(),"shotgun clears "+outcome)
 		blast.free()
 	for weapon in ["rocket","rail","prism"]:
-		var fx=preload("res://projectile.gd").new()
+		var fx=preload("res://src/combat/projectile.gd").new()
 		fx.launch(a,b,weapon,Color.WHITE,0.68)
 		pet.add_child(fx)
 		for j in 40:
@@ -78,7 +78,7 @@ func test_trails(pet) -> void:
 	pet.duel.elapsed=0
 
 func check_duration() -> void:
-	var scene=preload("res://arena.gd")
+	var scene=preload("res://src/combat/arena.gd")
 	for duration in [12000,13749,15420,18632,22000]:
 		for variant in 5:
 			for role in 2:
@@ -104,13 +104,13 @@ func check_duration() -> void:
 				check(not a.accept("act %d 0 shotgun hit"%(duration+1)),"no attacks past budget")
 
 func run() -> void:
-	var updates=preload("res://releases.gd")
+	var updates=preload("res://src/desktop/releases.gd")
 	for tag in ["v1.1.1","v1.10.0","v2.0.0"]:
 		check(updates.is_newer(tag,"1.1.0"),"new release "+tag)
 	for tag in ["v1.0.6","v1.1.0","v1.1.1-rc1","v9.x.5","v1.1.0.1",""]:
 		check(not updates.is_newer(tag,"1.1.0"),"ignore invalid or old "+tag)
 	check_duration()
-	var pet=load("res://pet.tscn").instantiate()
+	var pet=load("res://src/pet/pet.tscn").instantiate()
 	root.add_child(pet)
 	check(pet.mode=="idle","direct start")
 	var shortcut:=InputEventMouseButton.new()
@@ -531,8 +531,8 @@ func run() -> void:
 	check(pet.personality.nod>0,"beat response")
 	pet.personality.tick(pet,0.4)
 	check(pet.personality.nod==0,"head settles")
-	var audio=preload("res://personality.gd").new()
-	var meter=preload("res://edges.gd").new()
+	var audio=preload("res://src/pet/personality.gd").new()
+	var meter=preload("res://src/desktop/edges.gd").new()
 	meter.receive("||65|65535")
 	check(absf(meter.level-0.001)<0.00002,"quiet audio packet")
 	for i in 40:
@@ -597,7 +597,7 @@ func run() -> void:
 		red_wins+=pet.duel.pick(roll)
 	check(red_wins==1,"exactly one red win out of 100 possible rolls")
 	for victor in [0,1]:
-		var stage=load("res://arena.gd").new()
+		var stage=load("res://src/combat/arena.gd").new()
 		stage.winner=victor
 		check(stage.bore("revolver")==Vector2(28,-7),"revolver muzzle at cyan front")
 		check(stage.bore("shotgun")==Vector2(33,-8),"shotgun muzzle between twin bores")
@@ -673,7 +673,7 @@ func run() -> void:
 		combo.previous="kick"
 		var follow:String=combo.decide(3.0,[Vector2.ZERO,Vector2(240,0)],[false,false],[false,false],victor)
 		check(follow.begins_with("act 3120 %d shotgun"%victor),"kick to shotgun")
-		var nails=load("res://arena.gd").new()
+		var nails=load("res://src/combat/arena.gd").new()
 		nails.accept("act 1000 1 minigun hit")
 		nails.time=nails.trigger+0.04
 		nails.exchange(pet,nails.trigger-0.01)
@@ -681,7 +681,7 @@ func run() -> void:
 		nails.time=nails.trigger+0.081
 		nails.exchange(pet,nails.trigger+0.04)
 		check(nails.impacts.size()==1,"nail connects")
-		var guard=load("res://arena.gd").new()
+		var guard=load("res://src/combat/arena.gd").new()
 		guard.role=victor
 		guard.accept("act 1000 %d rocket parry"%(1-victor))
 		var contact:float=guard.trigger+guard.Brain.FLIGHT
@@ -717,7 +717,7 @@ func run() -> void:
 		check(stage.pace(15.0)==1 and stage.pace(stage.salute_at)==1,"normal speed outside finale")
 		check(stage.pace(stage.fire_at)>stage.pace(stage.hit_at) and stage.pace(stage.hit_at)<0.16,"decelerate through contact")
 		check(stage.pace(stage.breakup_at)<stage.pace(stage.hit_at+0.3),"fragments accelerate after contact")
-		var show=load("res://arena.gd").new()
+		var show=load("res://src/combat/arena.gd").new()
 		show.role=victor
 		show.winner=victor
 		check(show.weapon(victor,-show.INTRO)=="","unarmed at first sight")
@@ -744,7 +744,7 @@ func run() -> void:
 		show.step(pet,show.trigger+1.04)
 		check(not show.airborne_combo and pet.mode=="land" and pet.foot.y==400,"combo lands")
 		pet.change("idle")
-		var bank=load("res://arena.gd").new()
+		var bank=load("res://src/combat/arena.gd").new()
 		bank.role=victor
 		var old_bounds:Rect2i=pet.bounds
 		pet.bounds=Rect2i(-1280,-80,1280,720)
@@ -774,7 +774,7 @@ func run() -> void:
 				check(bank.holster(bank.trigger+n*bank.interval)==0,"muzzle clear "+gun)
 		pet.bounds=old_bounds
 		pet.change("idle")
-		var route=load("res://arena.gd").new()
+		var route=load("res://src/combat/arena.gd").new()
 		route.target=Vector2(1190,720)
 		pet.windows.parse("31,90,480,420,700,90,420;32,450,300,740,700,450,740;33,770,410,1070,700,770,1070")
 		pet.foot=Vector2(200,720)
@@ -798,7 +798,7 @@ func run() -> void:
 		pet.windows.parse("")
 		pet.seat.clear()
 		pet.change("idle")
-		var defense=load("res://arena.gd").new()
+		var defense=load("res://src/combat/arena.gd").new()
 		defense.role=victor
 		defense.target=pet.foot+Vector2(76,0)
 		check(not defense.accept("act 1000 0 shotgun riposte"),"reject invalid double defense")
@@ -830,7 +830,7 @@ func run() -> void:
 		defense.step(pet,defense.trigger+0.34)
 		check(defense.impacts.size()==1,"second bullet can hit")
 		pet.change("idle")
-		var surf=load("res://arena.gd").new()
+		var surf=load("res://src/combat/arena.gd").new()
 		surf.role=victor
 		var floor_points:=[Vector2(180,720),Vector2(1100,720)]
 		pet.foot=floor_points[victor]
@@ -857,10 +857,10 @@ func run() -> void:
 		pet.change("idle")
 		var axis:=1 if victor==0 else -1
 		var hand:=Vector2(-1140 if victor==0 else -140,100)
-		var bank_points:=preload("res://ricochet.gd").layout(hand,hand+Vector2(axis*950,30),Rect2i(-1280,-80,1280,800),axis)
+		var bank_points:=preload("res://src/combat/ricochet.gd").layout(hand,hand+Vector2(axis*950,30),Rect2i(-1280,-80,1280,800),axis)
 		check(bank_points.size()==3,"three coins")
 		check(bank_points[1].y>=-80+48,"coin flare headroom")
-		var shield=load("res://arena.gd").new()
+		var shield=load("res://src/combat/arena.gd").new()
 		shield.shooter=victor
 		shield.role=1-victor
 		shield.time=1.5
@@ -873,7 +873,7 @@ func run() -> void:
 		for k in 3:
 			var coin_pt:=bank_points[k]
 			check(Rect2(-1256,-57,1232,750).has_point(coin_pt) and (coin_pt.x-hand.x)*axis>0,"safe toss on offset monitor")
-			check(preload("res://ricochet.gd").toss(hand,coin_pt,k,surf.Chain.CONTACT[k]).is_equal_approx(coin_pt),"ricochet contact")
+			check(preload("res://src/combat/ricochet.gd").toss(hand,coin_pt,k,surf.Chain.CONTACT[k]).is_equal_approx(coin_pt),"ricochet contact")
 		check(is_equal_approx(surf.fire_at+surf.Chain.CONTACT[3],surf.hit_at),"last ricochet hits on time")
 		var distribution:=[0,0,0,0,0]
 		for roll in range(1,101):
@@ -882,7 +882,7 @@ func run() -> void:
 		for side in 2:
 			pet.change("idle")
 			pet.foot=floor_points[side]
-			var power=load("res://arena.gd").new()
+			var power=load("res://src/combat/arena.gd").new()
 			power.role=side
 			power.winner=victor
 			power.target=floor_points[1-side]
@@ -900,12 +900,12 @@ func run() -> void:
 			for fin in [3,4]:
 				power.ending=fin
 				check(power.weapon(victor,16.8)==("rocket" if fin==3 else "rail"),"rare finisher arm")
-		var late=load("res://arena.gd").new()
+		var late=load("res://src/combat/arena.gd").new()
 		var late_msg:String=late.brain.decide(14.64,floor_points,flags,flags,victor)
 		check(late.accept(late_msg) and late.attack=="shotgun" and late.stop<=15.42,"short exchange fits before finale")
 		check(late.brain.decide(14.66,floor_points,flags,flags,victor)=="","no overlap with finale")
 		for fin in 5:
-			var chase=load("res://arena.gd").new()
+			var chase=load("res://src/combat/arena.gd").new()
 			chase.role=1-victor
 			chase.winner=victor
 			chase.ending=fin
@@ -932,7 +932,7 @@ func run() -> void:
 			check(chase.target_core()==chase.target-Vector2(0,32),"finisher tracks slide")
 		pet.change("idle")
 		var planner=stage.brain
-		var second=load("res://arena.gd").new()
+		var second=load("res://src/combat/arena.gd").new()
 		var decisions:=0
 		var consistent:=true
 		for tick in 930:
@@ -945,7 +945,7 @@ func run() -> void:
 		pet.seat.clear()
 	pet.windows.parse("99,140,260,780,550,140,780")
 	for x in [195,720]:
-		var mobile=load("res://arena.gd").new()
+		var mobile=load("res://src/combat/arena.gd").new()
 		mobile.role=1
 		mobile.target=Vector2(450,720)
 		mobile.accept("act 1000 0 minigun cover")
@@ -1030,7 +1030,7 @@ func run() -> void:
 	pet.launch_to(PackedInt64Array([108,3200,580,3580,690,3300]))
 	check((3300-pet.foot.x)/(pet.ascent+pet.descent)<=1051,"wide desktop jump speed")
 	for side in 2:
-		var prediction=preload("res://tactics.gd").new()
+		var prediction=preload("res://src/combat/tactics.gd").new()
 		prediction.rng.seed=17
 		check(prediction.choose(Vector2(320,0),Vector2(560,0),false,1,true,side)=="minigun","track retreat instead of whiffing")
 		check(prediction.choose(Vector2(320,0),Vector2(-560,0),false,1,false,side)=="shotgun","intercept fast approach")

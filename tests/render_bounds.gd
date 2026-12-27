@@ -8,7 +8,7 @@ func run():
 	vp.transparent_bg=true
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var p=load("res://pet.tscn").instantiate()
+	var p=load("res://src/pet/pet.tscn").instantiate()
 	p.headless=true
 	vp.add_child(p)
 	p.headless=true
