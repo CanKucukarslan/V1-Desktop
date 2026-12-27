@@ -76,10 +76,15 @@ class WindowEdges {
         int pid;
         return h!=IntPtr.Zero && GetWindowThreadProcessId(h,out pid)!=0 && pid==self;
     }
+    static string updateRequest;
     static void ReadPeer(){
         try {
             string line;
             while((line=Console.ReadLine())!=null){
+                if(line=="apply" || line.StartsWith("stage ",StringComparison.Ordinal)){
+                    Interlocked.Exchange(ref updateRequest,line);
+                    continue;
+                }
                 int value;
                 if(int.TryParse(line,out value)){peer=value;continue;}
                 if(line.StartsWith("surface ",StringComparison.Ordinal)){
@@ -343,12 +348,19 @@ class WindowEdges {
             try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
             new Thread(ReadPeer){IsBackground=true}.Start();
             new Thread(WatchPlayback){IsBackground=true}.Start();
-            using(var p=Process.GetProcessById(pid)) {
+            using(var p=Process.GetProcessById(pid))
+            using(var update=widget==IntPtr.Zero ? null : new ReleaseUpdate(p)) {
                 string last=null,lastGameState=null,header="";
                 int quiet=0, ticks=0;
                 string gameState="";
                 int peak=-1;
                 while(!p.HasExited) {
+                    var action=Interlocked.Exchange(ref updateRequest,null);
+                    if(update!=null && action!=null){
+                        if(action=="apply")update.Commit();
+                        else update.Prepare(action.Substring(6));
+                        quiet=10;
+                    }
                     if(widget!=IntPtr.Zero)WidgetStyle();
                     ticks++;
                     gameState=GameState();
@@ -361,9 +373,13 @@ class WindowEdges {
                         peak=level;
                         if(last!=data || lastGameState!=gameState)header=data.Substring(0,data.Length-1)+"|"+gameState+"|";
                         lastGameState=gameState;
-                        Console.WriteLine(header+level+"|65535]");
+                        Console.WriteLine(header+level+"|65535|"+(update==null?"":update.State)+"]");
                         Console.Out.Flush();
                         last=data;quiet=0;
+                    }
+                    if(update!=null && update.State=="applying"){
+                        if(p.WaitForExit(12000))update.Finish();
+                        break;
                     }
                     Thread.Sleep(gameState.Length==0?50:110);
                 }

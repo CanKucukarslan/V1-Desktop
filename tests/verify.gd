@@ -105,6 +105,19 @@ func check_duration() -> void:
 
 func run() -> void:
 	var updates=preload("res://src/desktop/releases.gd")
+	var asset={"name":updates.PACKAGE,"browser_download_url":updates.DOWNLOAD+"v1.2.0/"+updates.PACKAGE,"size":123,"digest":"sha256:"+"a".repeat(64)}
+	var release_data={"assets":[asset]}
+	check(updates.find_package(release_data,"v1.2.0").get("size")==123,"valid portable package")
+	check(updates.find_package(release_data,"v1.2.1").is_empty(),"wrong release path")
+	for field in ["name","browser_download_url","digest","size"]:
+		var malformed=release_data.duplicate(true)
+		malformed.assets[0].erase(field)
+		check(updates.find_package(malformed,"v1.2.0").is_empty(),"missing "+field)
+	asset.size=updates.LIMIT+1
+	check(updates.find_package(release_data,"v1.2.0").is_empty(),"oversized package")
+	var receiver=preload("res://src/desktop/edges.gd").new()
+	receiver.receive("|game|65535|65535|ready")
+	check(receiver.update_state=="ready" and receiver.game_active and receiver.level==1.0,"update pipe status")
 	for tag in ["v1.1.1","v1.10.0","v2.0.0"]:
 		check(updates.is_newer(tag,"1.1.0"),"new release "+tag)
 	for tag in ["v1.0.6","v1.1.0","v1.1.1-rc1","v9.x.5","v1.1.0.1",""]:

@@ -4,6 +4,14 @@ const SOURCE := "res://native/WindowEdges.bin"
 var headroom:=120
 var executable:=""
 var game_active:=false
+var update_state:=""
+
+func update_command(command:String) -> bool:
+	if not pipe:
+		return false
+	pipe.store_line(command)
+	pipe.flush()
+	return true
 var level:=-1.0
 var pipe: FileAccess
 
@@ -31,9 +39,10 @@ func startup(op:String) -> int:
 func receive(packet:String) -> void:
 	var parts:=packet.split("|")
 	last_update=Time.get_ticks_msec()
-	if parts.size() in [3,4]:
+	if parts.size() in [3,4,5]:
+		update_state=parts[4] if parts.size()==5 else ""
 		game_active=parts[1]=="game"
-		var scale:=65535.0 if parts.size()==4 else 200.0
+		var scale:=65535.0 if parts.size()>=4 else 200.0
 		level=-1.0 if parts[2]=="-1" else clampf(parts[2].to_float()/scale,0,1)
 	if parts[0]!=last_packet:
 		last_packet=parts[0]

@@ -2,7 +2,7 @@
 
 A Windows x64 desktop companion by **2sixmcht**. An independent fan project inspired by **Hakita’s ULTRAKILL**.
 
-[Download the Windows installer](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [Release notes](https://github.com/CanKucukarslan/V1-Desktop/releases)
+[Download the Windows installer](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Kurulum.exe) · [Portable ZIP](https://github.com/CanKucukarslan/V1-Desktop/releases/latest/download/V1-Desktop-Portable.zip) · [Release notes](https://github.com/CanKucukarslan/V1-Desktop/releases)
 
 ![V1 Desktop setup](distribution/preview.png)
 
@@ -14,7 +14,11 @@ Close any running copies of V1 Desktop before installing. Run the installer as y
 
 Choose whether to create a desktop shortcut, start with Windows, or use New Year mode. The installer writes to the current user’s local Programs folder. To update, run a newer installer over the existing installation. Uninstalling first removes preferences. To remove V1 and its settings, use Windows Settings → Apps → Installed apps.
 
-The installed app checks GitHub’s latest stable release endpoint on startup and caches successful results for 24 hours. An arrow and a menu entry indicate a newer version. Choose **Güncellemeleri denetle** or the new version in the menu to check manually or open the release page. You choose when to download and run the installer. The application does not download or execute updates automatically.
+**Portable option.** Extract the entire ZIP to a writable folder and run `V1-Desktop.exe`. Keep that filename for automatic updates. Both editions share settings and helper files under `%APPDATA%/Godot/app_userdata/V1 Desktop`.
+
+**Automatic updates from 1.2.0.** The main instance checks GitHub for a stable release on each launch and every 24 hours while open. It downloads the portable package in the background, checks its SHA-256 digest and verifies the executable against the embedded publisher key and release version. V1 waits until duels, dragging and game hiding have ended before replacing its executable and restarting. Offline or failed checks leave the current version in place. Use **Güncellemeleri denetle** for a manual check.
+
+On 1.1.0 or earlier, close V1 and run the new installer once to enable automatic updates. Keep the previous installation to preserve settings.
 
 ## Local integration
 
@@ -53,7 +57,7 @@ Use Godot 4.8 stable, the Windows SDK with Windows.winmd, .NET Framework 4.8, Po
 
 ## Türkçe
 
-V1 Desktop, 2sixmcht tarafından Hakita’nın ULTRAKILL oyunundan esinlenerek geliştirilen bağımsız bir hayran projesidir. İlk ekranda kurulum dilini değiştirebilirsin. Güncellemek için V1’i kapatıp yeni kurulum dosyasını çalıştır. Ayarlarını korumak için önceki sürümü kaldırmana gerek yok.
+V1 Desktop, 2sixmcht tarafından Hakita’nın ULTRAKILL oyunundan esinlenerek geliştirilen bağımsız bir hayran projesidir. İlk ekranda kurulum dilini değiştirebilirsin. Kurulumsuz kullanım için ZIP’i yazılabilir bir klasöre çıkarıp `V1-Desktop.exe` dosyasını aç. 1.2.0 ve sonrasında V1 her açılışta güncellemeleri denetler, yeni sürümü doğrulayıp otomatik yükler ve yeniden başlar. Eski sürüm kullanıyorsan V1’i kapatıp yeni kurulum dosyasını bir kez çalıştır. Ayarlarını korumak için önceki sürümü kaldırmana gerek yok.
 
 ## Credits and licensing
 

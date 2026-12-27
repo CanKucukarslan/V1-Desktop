@@ -1,0 +1,124 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Threading;
+using Microsoft.Win32;
+
+// Only the fixed desktop executable from a signed release may replace this host.
+// The pipe never supplies a command, a filesystem path, or a launch URL.
+internal sealed class ReleaseUpdate : IDisposable {
+    readonly Process host;
+    readonly string target, package;
+    string staged, backup;
+    Version expected;
+    internal volatile string State="";
+    internal ReleaseUpdate(Process owner) {
+        host=owner;
+        target=owner.MainModule.FileName;
+        package=Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
+            "portable-"+host.Id+".zip");
+    }
+    static Version AppVersion(string path) {
+        var info=FileVersionInfo.GetVersionInfo(path);
+        if(info.ProductName!="V1 Desktop" || info.CompanyName!="2sixmcht")
+            throw new InvalidDataException("Unexpected product");
+        return new Version(info.FileMajorPart,info.FileMinorPart,info.FileBuildPart);
+    }
+    internal static void Validate(string executable,byte[] signature,Version installed,Version required) {
+        using(var key=new RSACryptoServiceProvider(3072,new CspParameters(24){Flags=CspProviderFlags.CreateEphemeralKey}))
+        using(var reader=new StreamReader(typeof(ReleaseUpdate).Assembly.GetManifestResourceStream("release-public.xml")))
+        using(var sha=SHA256.Create())using(var bytes=File.OpenRead(executable)) {
+            key.PersistKeyInCsp=false;
+            key.FromXmlString(reader.ReadToEnd());
+            if(!key.VerifyHash(sha.ComputeHash(bytes),"SHA256",signature))throw new InvalidDataException("Signature mismatch");
+            if(required<=installed || AppVersion(executable)!=required)throw new InvalidDataException("Unexpected release");
+        }
+    }
+    static byte[] ReadSignature(ZipArchive archive) {
+        var entry=archive.GetEntry("V1-Desktop.exe.sig");
+        if(entry==null || entry.Length!=384)throw new InvalidDataException();
+        using(var input=entry.Open())using(var reader=new BinaryReader(input))return reader.ReadBytes(384);
+    }
+    byte[] signature;
+    internal void Prepare(string tag) {
+        if(State!="" || Path.GetFileName(target)!="V1-Desktop.exe") {State="failed";return;}
+        State="checking";
+        try {
+            expected=Version.Parse(tag);
+            var current=AppVersion(target);
+            if(expected<=current)throw new InvalidDataException();
+            var id=Guid.NewGuid().ToString("N");
+            staged=target+"."+id+".new";
+            backup=target+"."+id+".bak";
+            using(var file=File.OpenRead(package))
+            using(var archive=new ZipArchive(file,ZipArchiveMode.Read)){
+                signature=ReadSignature(archive);
+                var entry=archive.GetEntry("V1-Desktop.exe");
+                if(entry==null || entry.Length<1 || entry.Length>128*1024*1024)throw new InvalidDataException();
+                using(var input=entry.Open())
+                using(var output=new FileStream(staged,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    int n;
+                    byte[] buf=new byte[65536];
+                    while((n=input.Read(buf,0,buf.Length))>0){
+                        if(output.Position+n>entry.Length)throw new InvalidDataException();
+                        output.Write(buf,0,n);
+                    }
+                    if(output.Position!=entry.Length)throw new InvalidDataException();
+                }
+            }
+            Validate(staged,signature,current,expected);
+            State="ready";
+        }catch(Exception){ State="failed"; }
+        finally{Remove(package);if(State=="failed")Remove(staged);}
+    }
+    internal void Commit() {
+        if(State!="ready")return;
+        State="applying";
+    }
+    static void Remove(string file){
+        if(file==null)return;
+        try{File.Delete(file);}catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    internal void Finish(){
+        if(State!="applying" || !host.HasExited)return;
+        bool replaced=false;
+        try{
+            var current=AppVersion(target);
+            Validate(staged,signature,current,expected);
+            File.Replace(staged,target,backup);
+            replaced=true;
+            using(var guard=File.OpenRead(target)){
+                Validate(target,signature,current,expected);
+                using(var child=Process.Start(new ProcessStartInfo(target){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(target)})){
+                    if(child.WaitForExit(2500) && child.ExitCode!=0)throw new IOException("Startup failed");
+                }
+            }
+        }catch(Exception){
+            if(replaced){
+                try{File.Replace(backup,target,null);}catch(Exception){return;}
+            }
+            return;
+        }
+        Remove(backup);
+        // Portable installs include a detached signature beside the executable.
+        if(File.Exists(target+".sig")){
+            string next=backup+".sig";
+            try{
+                using(var file=File.Open(next,FileMode.CreateNew,FileAccess.Write))
+                    file.Write(signature,0,signature.Length);
+                File.Replace(next,target+".sig",null);
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+            finally{Remove(next);}
+        }
+        try{
+            using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\V1DesktopPet",true)){
+                if(key!=null && String.Equals(key.GetValue("InstallLocation") as string,Path.GetDirectoryName(target),StringComparison.OrdinalIgnoreCase))
+                    key.SetValue("DisplayVersion",expected.ToString());
+            }
+        }catch(Exception){}
+    }
+    public void Dispose(){Remove(staged);Remove(package);}
+}
